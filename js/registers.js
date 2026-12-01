@@ -119,10 +119,13 @@
     setUidStatus(arUidStatus, '', '');
   }
 
+  const UA_BASE = 40000;   // 통합 주소 표기 = 40000 + unifiedAddress (상위 장비가 Modbus로 읽는 번호)
+
   async function runVerify(inputEl, statusEl) {
-    const idVal = parseInt(inputEl?.value ?? '');
+    // 화면의 통합 주소는 4만 번대(40000 + 서버의 unifiedAddress) — 서버에는 번호만 보낸다
+    const idVal = parseInt(inputEl?.value ?? '') - UA_BASE;
     if (isNaN(idVal) || idVal < 5000 || idVal > 5999) {
-      setUidStatus(statusEl, 'uid-err', '수동 ID는 5000 ~ 5999 범위여야 합니다');
+      setUidStatus(statusEl, 'uid-err', '수동 통합 주소는 45000 ~ 45999 범위여야 합니다');
       return false;
     }
     setUidStatus(statusEl, 'uid-checking', '확인 중…');
@@ -134,7 +137,7 @@
         setUidStatus(statusEl, 'uid-ok', '✓ 사용 가능');
         return true;
       }
-      setUidStatus(statusEl, 'uid-err', '✗ 이미 사용 중인 ID');
+      setUidStatus(statusEl, 'uid-err', '✗ 이미 사용 중인 주소');
       return false;
     } catch {
       // 확인하지 못한 ID로 저장하지 않는다(중복 ID 방지)
@@ -163,16 +166,16 @@
 
     if (r.unifiedAddress != null && r.unifiedAddress >= 5000) {
       // 수동 지정 범위(5000~5999)
-      if (rfUnifiedId) rfUnifiedId.value = r.unifiedAddress;
+      if (rfUnifiedId) rfUnifiedId.value = UA_BASE + r.unifiedAddress;
       applyRfUidMode('manual');
       _rfUidVerified = true;
-      setUidStatus(rfUidStatus, 'uid-ok', '✓ 현재 등록된 ID');
+      setUidStatus(rfUidStatus, 'uid-ok', '✓ 현재 등록된 주소');
     } else {
       if (rfUnifiedId) rfUnifiedId.value = '';
       applyRfUidMode('auto');
       if (r.unifiedAddress != null && r.unifiedAddress >= 0) {
         // 자동 할당 범위(1~4999) — 읽기 전용 정보만 표시
-        setUidStatus(rfUidStatus, 'uid-ok', `자동 할당됨 (ID: ${r.unifiedAddress})`);
+        setUidStatus(rfUidStatus, 'uid-ok', `자동 할당됨 (${UA_BASE + r.unifiedAddress})`);
       }
     }
 
@@ -317,7 +320,7 @@
       if (type && r.type !== type) return false;
       if (!q) return true;
       const addr = String(r.localAddress).padStart(5, '0');
-      const uni  = r.unifiedAddress >= 0 ? String(40000 + r.unifiedAddress) : '';
+      const uni  = r.unifiedAddress >= 0 ? String(UA_BASE + r.unifiedAddress) : '';
       return [r.tagName, r.displayName, addr, uni].some((v) => String(v ?? '').toLowerCase().includes(q));
     });
   }
@@ -367,7 +370,7 @@
           <td>${escHtml(r.unit) || "-"}</td>
           <td>${r.scale}</td>
           <td>${propBadge}</td>
-          <td>${r.unifiedAddress >= 0 ? String(40000 + r.unifiedAddress) : '—'}</td>
+          <td>${r.unifiedAddress >= 0 ? String(UA_BASE + r.unifiedAddress) : '—'}</td>
         </tr>
       `;
     }).join("");
@@ -463,15 +466,17 @@
       isSigned:    rfSigned?.value === 'true',
     };
     if (_rfUidMode === 'manual') {
-      body.unifiedAddress = parseInt(rfUnifiedId?.value ?? '-1');
+      body.unifiedAddress = parseInt(rfUnifiedId?.value ?? '') - UA_BASE;
     } else if (_selectedReg?.unifiedAddress >= 5000) {
       // MANUAL → AUTO 전환: 서버에 -1 전달해 자동 재할당 트리거
       body.unifiedAddress = -1;
     }
     const minStr = rfMin?.value.trim();
     const maxStr = rfMax?.value.trim();
-    if (minStr !== '') body.minValue  = parseFloat(minStr);
-    if (maxStr !== '') body.maxValue  = parseFloat(maxStr);
+    // 비우면 '제한 없음'을 보낸다 — 서버는 빠진 필드를 '그대로 둠'으로 보므로, 보내지 않으면
+    // 한 번 넣은 제한을 지울 수 없다. 제한 없음 = double 최댓값(isRealLimit이 걸러 내는 값).
+    body.minValue = minStr !== '' ? parseFloat(minStr) : -Number.MAX_VALUE;
+    body.maxValue = maxStr !== '' ? parseFloat(maxStr) :  Number.MAX_VALUE;
     return body;
   }
 
@@ -487,7 +492,7 @@
       return;
     }
     if (_rfUidMode === 'manual' && !_rfUidVerified) {
-      alert('통합 레지스터 ID의 [중복 확인]을 먼저 누르세요.');
+      alert('통합 주소의 [중복 확인]을 먼저 누르세요.');
       return;
     }
 
@@ -637,7 +642,7 @@
       return;
     }
     if (_arUidMode === 'manual' && !_arUidVerified) {
-      showArMsg('통합 레지스터 ID의 [중복 확인]을 먼저 누르세요.');
+      showArMsg('통합 주소의 [중복 확인]을 먼저 누르세요.');
       return;
     }
 
@@ -660,7 +665,7 @@
       isSigned:    arSigned?.value === 'true',
     };
     if (_arUidMode === 'manual') {
-      body.unifiedAddress = parseInt(arUnifiedId?.value ?? '-1');
+      body.unifiedAddress = parseInt(arUnifiedId?.value ?? '') - UA_BASE;
     }
 
     const minVal = arMin?.value.trim();

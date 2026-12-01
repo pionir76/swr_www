@@ -18,6 +18,7 @@
   let _allPtsStep  = 1;      // 전체 적재 때 서버가 실제로 쓴 간격(레코드 단위). 50000개 캡으로 올라갔으면 > 1
   let _chartPts    = [];     // 현재 화면에 그려지는 다운샘플된 부분집합 [{ ts, vals }]
   let _chart       = null;
+  let _visibleChCnt = 0;      // _visibleCh를 만든 파일의 채널 수(달라지면 전 채널 표시로 되돌림)
   let _visibleCh   = new Set();
   let _selectedCh  = null;   // 그래프에서 강조 표시할 채널(단일, 없으면 null) — 표시 여부와 무관
   let _statCardEls = [];     // 채널 카드 DOM 참조(인덱스별) — 선택 갱신 시 관련 카드만 업데이트
@@ -762,9 +763,10 @@
       }
 
       // 처음 파일 선택 or 채널 수가 달라진 경우 전 채널 표시
-      if (_visibleCh.size === 0) {
+      if (_visibleCh.size === 0 || _visibleChCnt !== _file.chCnt) {
         _visibleCh = new Set(Array.from({ length: _file.chCnt }, (_, i) => i));
       }
+      _visibleChCnt = _file.chCnt;
 
       const isRecFile = _status?.recording && _status?.filename === filename;
       const fi = _files.find((f) => f.filename === filename);
@@ -1404,6 +1406,7 @@
     const wasRecording = !!_status?.recording;
     try {
       if (wasRecording) {
+        if (!confirm('트렌드 기록을 중지합니다. 다시 시작하면 새 파일에 기록됩니다.\n계속하시겠습니까?')) return;
         const res = await apiFetch('/api/tfile/stop', {
           method: 'POST', body: '{}',
           headers: { 'Content-Type': 'application/json' },

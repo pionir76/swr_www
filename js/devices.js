@@ -339,7 +339,7 @@
     dfPollAutoToggle.checked = (device.pollMode ?? "auto") !== "manual";
     setIntervalValueForMode(device.pollMode ?? "auto", dfInterval, device.intervalMs);
     applyPollModeUI(device.pollMode ?? "auto", dfInterval);
-    dfByteOrder.value = device.byteOrder ?? "big";
+    dfByteOrder.value = ["big", "little"].includes(device.byteOrder) ? device.byteOrder : "big";
     dfRetry.value    = device.retryCount ?? 3;
     dfEnabled.value = isEnabled(device) ? "true" : "false";
 

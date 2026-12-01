@@ -50,6 +50,14 @@
     return m ? m[1] : val;
   }
 
+  // 날짜 + 시각(전체 보기 표) — 하루가 지난 항목을 구분할 수 있게
+  function fmtDateTime(val) {
+    const d = new Date(val);
+    if (!val || isNaN(d)) return fmtTime(val);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${fmtTime(val)}`;
+  }
+
   function emptyRow(colspan, msg) {
     return `<tr><td colspan="${colspan}" style="text-align:center;color:#5a6b7e;padding:24px 0">${msg}</td></tr>`;
   }
@@ -135,27 +143,31 @@
   }
 
   // ── KPI ───────────────────────────────────────────────────────────────────────
-  function updateKpi(kpi) {
-    const total = kpi.totalDevices   ?? 0;
-    const ok    = kpi.okDevices      ?? 0;
-    const err   = kpi.errorDevices   ?? 0;
-    const unk   = kpi.unknownDevices ?? 0;
+  // 통신 비활성 장비는 상태가 갱신되지 않으므로(마지막 상태가 남음) 정상·오류 집계에서 뺀다.
+  function updateKpi(devices) {
+    const active   = devices.filter((d) => d.enabled !== false);
+    const disabled = devices.length - active.length;
+    const ok  = active.filter((d) => d.state === 'ok').length;
+    const err = active.filter((d) => d.state === 'error').length;
+    const unk = active.length - ok - err;
+    const pct = (n) => (active.length ? `${Math.round(n / active.length * 100)}%` : '—');
 
-    if (kpiTotal)    kpiTotal.textContent    = total;
+    if (kpiTotal)    kpiTotal.textContent    = devices.length;
     if (kpiOk)       kpiOk.textContent       = ok;
-    if (kpiOkPct)    kpiOkPct.textContent    = total ? `${Math.round(ok  / total * 100)}%` : '—';
+    if (kpiOkPct)    kpiOkPct.textContent    = pct(ok);
     if (kpiError)    kpiError.textContent    = err;
-    if (kpiErrorPct) kpiErrorPct.textContent = total ? `${Math.round(err / total * 100)}%` : '—';
-    if (kpiUnknown)  kpiUnknown.textContent  = unk > 0 ? `대기 ${unk}대` : ' ';
+    if (kpiErrorPct) kpiErrorPct.textContent = pct(err);
+    const sub = [unk > 0 ? `대기 ${unk}대` : '', disabled > 0 ? `비활성 ${disabled}대` : ''].filter(Boolean).join(' · ');
+    if (kpiUnknown)  kpiUnknown.textContent  = sub || '\u00a0';
   }
 
   // ── Polling Status (KPI 전용) ─────────────────────────────────────────────────
   function updatePollingStatus(running) {
     if (kpiPolling) {
       kpiPolling.textContent = running ? '실행 중' : '정지';
-      kpiPolling.className   = `kpi-value ${running ? 'violet-text' : 'red-text'}`;
+      kpiPolling.className   = `kpi-value ${running ? 'violet-text' : ''}`;
     }
-    if (kpiPollingSub) kpiPollingSub.textContent = running ? '정상' : '중단됨';
+    if (kpiPollingSub) kpiPollingSub.textContent = running ? '정상' : '수집 멈춤';
   }
 
   // ── Device rows ───────────────────────────────────────────────────────────────
@@ -169,7 +181,7 @@
         ? `${d.lastPollDurationMs}` : '—';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${escHtml(d.name || '—')}</td>
+        <td>${escHtml(d.displayName || d.name || '—')}</td>
         <td>${escHtml(d.deviceCode || '—')}</td>
         <td>${escHtml(CONN_LABEL[d.connType] ?? d.connType ?? '—')}</td>
         <td>${escHtml(PROTOCOL_LABEL[d.protocol] ?? d.protocol ?? '—')}</td>
@@ -190,7 +202,7 @@
         ? `${d.lastPollDurationMs}ms` : '—';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${escHtml(d.name || '—')}</td>
+        <td>${escHtml(d.displayName || d.name || '—')}</td>
         <td>${escHtml(d.deviceCode || '—')}</td>
         <td>${escHtml(CONN_LABEL[d.connType] ?? d.connType ?? '—')}</td>
         <td>${escHtml(PROTOCOL_LABEL[d.protocol] ?? d.protocol ?? '—')}</td>
@@ -260,7 +272,7 @@
       const cls = alertLevelClass(a.level);
       const tr  = document.createElement('tr');
       tr.innerHTML = `
-        <td class="mono">${fmtTime(a.timestamp)}</td>
+        <td class="mono">${fmtDateTime(a.timestamp)}</td>
         <td><b class="${cls}">${escHtml(a.level)}</b></td>
         <td>${escHtml(a.message || '—')}</td>
       `;
@@ -296,7 +308,7 @@
       const cls = l.level === 'INFO' ? 'log-info' : l.level === 'WARN' ? 'log-warn' : 'log-error';
       const tr  = document.createElement('tr');
       tr.innerHTML = `
-        <td class="mono">${fmtTime(l.timestamp)}</td>
+        <td class="mono">${fmtDateTime(l.timestamp)}</td>
         <td><b class="${cls}">${escHtml(l.level)}</b></td>
         <td>${escHtml(l.message || '')}</td>
       `;
@@ -490,7 +502,7 @@
     ctx.textBaseline = 'middle';
     for (let i = 0; i <= gridCount; i++) {
       const v = maxV - (range / gridCount) * i;
-      ctx.fillText(v.toFixed(1), pad.left - 6, pad.top + (ch2 / gridCount) * i);
+      ctx.fillText(Math.abs(maxV) >= 100 ? v.toFixed(0) : v.toFixed(1), pad.left - 6, pad.top + (ch2 / gridCount) * i);
     }
 
     // X 축 시간 레이블 — trends.js와 동일하게 날짜/시간 두 줄로 표시.
@@ -582,18 +594,21 @@
       ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const enabledById = {};
+      const enabledById = {}, displayNameById = {};
       if (devRes?.ok) {
-        for (const d of (await devRes.json()).devices ?? []) enabledById[d.id] = d.enabled !== false;
+        for (const d of (await devRes.json()).devices ?? []) {
+          enabledById[d.id]     = d.enabled !== false;
+          displayNameById[d.id] = d.displayName;
+        }
       }
 
       const kpi     = data.kpi     ?? {};
       const polling = data.polling ?? {};
 
-      updateKpi(kpi);
       updatePollingStatus(polling.running ?? false);
 
-      allDevices  = (data.devices ?? []).map((d) => ({ ...d, enabled: enabledById[d.id] }));
+      allDevices  = (data.devices ?? []).map((d) => ({ ...d, enabled: enabledById[d.id], displayName: displayNameById[d.id] }));
+      updateKpi(allDevices);
       allAlerts   = data.alerts   ?? [];
       allLogs     = data.logs     ?? [];
 

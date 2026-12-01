@@ -208,6 +208,10 @@
 
   // ── 이벤트 ───────────────────────────────────────────────────────────────────
   searchBtn?.addEventListener('click', () => {
+    if (fromDate?.value && toDate?.value && fromDate.value > toDate.value) {
+      alert('시작일이 종료일보다 늦습니다. 날짜를 확인하세요.');
+      return;
+    }
     currentPage = 1;
     fetchLogs(true, true);
   });

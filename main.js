@@ -46,10 +46,13 @@ const PAGE_PERM = { users: "admin" };
 
 async function refreshDeviceStatusSummary() {
   try {
-    const res = await apiFetch("/api/devices/status");
+    // 통신 비활성 장비는 상태가 갱신되지 않으므로 집계에서 뺀다(비활성 여부는 장비 목록에 있다)
+    const [res, listRes] = await Promise.all([apiFetch("/api/devices/status"), apiFetch("/api/devices")]);
     if (!res.ok) return;
     const data = await res.json();
-    const devices = data.devices ?? [];
+    const off = new Set();
+    if (listRes.ok) for (const d of (await listRes.json()).devices ?? []) if (d.enabled === false) off.add(d.id);
+    const devices = (data.devices ?? []).filter((d) => !off.has(d.id ?? d.deviceId));
     let ok = 0, err = 0;
     for (const d of devices) {
       if (d.state === "ok")         ok++;
@@ -266,6 +269,14 @@ function hideUserDropdownIfFocusLeft(e) {
 }
 $("#userMenu").addEventListener("focusout", hideUserDropdownIfFocusLeft);
 userDropdown.addEventListener("focusout", hideUserDropdownIfFocusLeft);
+
+// ── 모달 공통: Esc로 닫기 ──────────────────────────────────────────────────────
+// 열려 있는 모달(.modal-backdrop) 가운데 맨 위 것의 닫기 단추(×)를 누른 것으로 처리한다.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const open = $$(".modal-backdrop").filter((m) => !m.hidden && m.getClientRects().length);
+  open.pop()?.querySelector(".modal-close")?.click();
+});
 
 // ── Router ────────────────────────────────────────────────────────────────────
 

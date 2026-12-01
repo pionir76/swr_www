@@ -278,7 +278,8 @@
       if (statusFilter && getStatus(r) !== statusFilter)    return false;
       if (typeFilter   && r.sourceType !== typeFilter)      return false;
       if (query) {
-        const hay = `${r.tagName} ${r.displayName} ${r.id} ${r.localAddress}`.toLowerCase();
+        // 화면에 보이는 모양(통합 주소 4만 번대, 원본 주소 5자리)으로도 찾을 수 있게
+        const hay = `${r.tagName} ${r.displayName} ${r.id} ${40000 + r.id} ${r.localAddress} ${fmtAddress(r.localAddress)}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
