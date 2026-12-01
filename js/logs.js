@@ -114,13 +114,14 @@
           })
         : '';
     }
-    renderPagination(totalPages);
+    renderPagination(serverTotal ? totalPages : 0);
   }
 
   // ── 페이지네이션 ─────────────────────────────────────────────────────────────
   function renderPagination(totalPages) {
     if (!pagination) return;
     pagination.innerHTML = '';
+    if (!totalPages) return;   // 0건
 
     function makeBtn(label, page, active = false, disabled = false) {
       const btn = document.createElement('button');

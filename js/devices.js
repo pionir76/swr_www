@@ -467,14 +467,18 @@
         let message = `저장에 실패했습니다. (HTTP ${res.status})`;
         try {
           const data = await res.json();
-          if (data.error) message = data.error;
+          message = errText(data.error) ?? message;
         } catch { /* no-op */ }
         showFormMsg(message);
         return;
       }
 
       const data = await res.json().catch(() => ({}));
-      showFormMsg(data.warning ? `저장되었습니다. ⚠ ${data.warning}` : "저장되었습니다.", false);
+      // 주기가 실제 소요 시간보다 짧으면 서버가 경고 코드와 두 숫자를 함께 준다
+      const warn = data.warningCode === "interval_shorter_than_poll"
+        ? `설정한 폴링 주기(${data.intervalMs} ms)가 실제 소요 시간(${data.lastPollDurationMs} ms)보다 짧습니다.`
+        : errText(data.warning);
+      showFormMsg(warn ? `저장되었습니다. ⚠ ${warn}` : "저장되었습니다.", false);
       await loadDeviceList();
     } catch {
       showFormMsg("서버에 연결할 수 없습니다.");
@@ -533,7 +537,7 @@
         let message = `삭제에 실패했습니다. (HTTP ${res.status})`;
         try {
           const data = await res.json();
-          if (data.error) message = data.error;
+          message = errText(data.error) ?? message;
         } catch { /* no-op */ }
         showFormMsg(message);
         return;
@@ -710,7 +714,7 @@
         let message = `등록에 실패했습니다. (HTTP ${res.status})`;
         try {
           const data = await res.json();
-          if (data.error) message = data.error;
+          message = errText(data.error) ?? message;
         } catch { /* no-op */ }
         showNdFormMsg(message);
         return;
@@ -744,7 +748,7 @@
     if (bulkDeleteBtn) bulkDeleteBtn.disabled = disabled;
     if (ndSubmitBtn)  ndSubmitBtn.disabled  = disabled;
 
-    const title = disabled ? "폴링 실행 중에는 사용할 수 없습니다. topbar에서 폴링을 정지하세요." : "";
+    const title = disabled ? "폴링 실행 중에는 사용할 수 없습니다. 화면 위쪽의 폴링 단추로 폴링을 정지하세요." : "";
     if (dfSaveBtn)    dfSaveBtn.title    = title;
     if (dfDeleteBtn)  dfDeleteBtn.title  = title;
     if (bulkDeleteBtn) bulkDeleteBtn.title = title;

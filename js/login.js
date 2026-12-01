@@ -74,9 +74,11 @@ loginForm.addEventListener("submit", async (e) => {
       }
     }
 
+    // 비활성·잠긴 계정(403)은 서버 문구를 한글로 바꿔 사유를 알려 준다
+    const data = res.ok ? {} : await res.json().catch(() => ({}));
     showError(
-      res.status === 401
-        ? I18n.t("login.errInvalidCredentials")
+      res.status === 401 ? I18n.t("login.errInvalidCredentials")
+        : res.status === 403 && data.error ? errText(data.error)
         : I18n.t("login.errFailedHttp", { status: res.status })
     );
     $("#password").value = "";

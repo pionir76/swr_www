@@ -2,7 +2,7 @@
   <div class="page-title-row realtime-title-row">
     <div>
       <h1>실시간 모니터링</h1>
-      <p>여러 디바이스에서 수집된 레지스터 값을 통합 레지스터 테이블로 실시간 표시합니다.</p>
+      <p>여러 장비에서 수집된 레지스터 값을 통합 레지스터 테이블로 실시간 표시합니다.</p>
     </div>
 
     <div class="realtime-refresh-control">
@@ -243,19 +243,19 @@
   <div id="writeModal" class="modal-backdrop" hidden>
     <div class="modal-card write-modal-card">
       <div class="modal-head">
-        <h2>Write Value</h2>
+        <h2>값 쓰기</h2>
         <button class="modal-close" id="wmCloseBtn">×</button>
       </div>
 
       <div class="write-info-grid">
-        <span>Tag Name</span><b id="wmTagName">—</b>
-        <span>Name</span><b id="wmDisplayName">—</b>
-        <span>Unified Addr</span><b id="wmUnifiedAddr">—</b>
-        <span>Current Value</span><b id="wmCurrentVal">—</b>
+        <span>태그명</span><b id="wmTagName">—</b>
+        <span>표시명</span><b id="wmDisplayName">—</b>
+        <span>통합 주소</span><b id="wmUnifiedAddr">—</b>
+        <span>현재 값</span><b id="wmCurrentVal">—</b>
       </div>
 
       <div class="form-field write-input-field">
-        <label>New Value</label>
+        <label>새 값</label>
         <div id="wmCoilWrap" hidden>
           <select class="select" id="wmCoilSelect">
             <option value="0">OFF (0)</option>
@@ -275,8 +275,8 @@
       <p class="form-error" id="wmError" hidden></p>
 
       <div class="modal-actions">
-        <button class="btn" id="wmCancelBtn">Cancel</button>
-        <button class="btn primary" id="wmSubmitBtn">Write</button>
+        <button class="btn" id="wmCancelBtn">취소</button>
+        <button class="btn primary" id="wmSubmitBtn">쓰기</button>
       </div>
     </div>
   </div>

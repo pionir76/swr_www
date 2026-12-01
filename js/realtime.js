@@ -176,7 +176,7 @@
     const rwEl = $('#dtlRwMode');
     if (rwEl) {
       const cls  = r.readOnly ? 'readonly' : 'readwrite';
-      const text = r.readOnly ? 'READ ONLY' : 'READ WRITE';
+      const text = r.readOnly ? '읽기 전용' : '쓰기 가능';
       rwEl.innerHTML = `<span class="mode-badge ${cls}">${text}</span>`;
     }
   }
@@ -300,11 +300,15 @@
 
     if (!tbody) return;
     tbody.innerHTML = '';
+    if (!paged.length) {
+      tbody.innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center; height:64px;">표시할 레지스터가 없습니다.</td></tr>';
+      return;
+    }
     paged.forEach((r) => {
       const status   = getStatus(r);
       const devName  = deviceMap[r.deviceId] ?? `#${r.deviceId}`;
       const qClass   = QUALITY_CLASS[r.quality] ?? 'q-bad';
-      const modeText = r.readOnly ? 'READ ONLY' : 'READ WRITE';
+      const modeText = r.readOnly ? '읽기 전용' : '쓰기 가능';
       const modeCls  = r.readOnly ? 'readonly' : (isMultiWord(r) ? 'readwrite nowrite' : 'readwrite');
 
       // 숫자값(스케일 적용) + 원본 워드 16진값 — 모든 레지스터 같은 형식
@@ -426,7 +430,7 @@
     wmUnifiedAddr.textContent = 40000 + r.id;
     wmCurrentVal.textContent  = r.isValid
       ? `${fmtValue(valueOf(r), r)} ${r.unit || ''}`.trim()
-      : '-- (Comm Error)';
+      : '-- (통신 오류)';
 
     wmCoilWrap.hidden = !isCoil;
     wmWordWrap.hidden = isCoil;
@@ -447,7 +451,7 @@
       if (hasMin || hasMax) {
         const minStr = hasMin ? r.minValue : '—';
         const maxStr = hasMax ? r.maxValue : '—';
-        wmRangeHint.textContent = `Range: ${minStr} ~ ${maxStr}${unit ? ' ' + unit : ''}`;
+        wmRangeHint.textContent = `입력 범위: ${minStr} ~ ${maxStr}${unit ? ' ' + unit : ''}`;
         wmRangeHint.hidden = false;
         if (hasMin) wmValueInput.min = r.minValue;
         if (hasMax) wmValueInput.max = r.maxValue;
@@ -469,7 +473,7 @@
     if (isNaN(val) || !_writeReg) { wmRawHint.textContent = ''; return; }
     try {
       const raw = RegFmt.toRaw(val, _writeReg);
-      wmRawHint.textContent = `Raw: ${raw} (${RegFmt.hex(raw)})`;
+      wmRawHint.textContent = `원본 값: ${raw} (${RegFmt.hex(raw)})`;
     } catch (e) {
       wmRawHint.textContent = e.message;
     }
@@ -494,12 +498,12 @@
       rawValues = [parseInt(wmCoilSelect.value)];
     } else {
       const val = parseFloat(wmValueInput.value);
-      if (isNaN(val)) { showWmError('Please enter a value.'); return; }
+      if (isNaN(val)) { showWmError('값을 입력하세요.'); return; }
       if (hasLimit(_writeReg.minValue) && val < _writeReg.minValue) {
-        showWmError(`Value is below minimum (${_writeReg.minValue}).`); return;
+        showWmError(`최솟값(${_writeReg.minValue})보다 작습니다.`); return;
       }
       if (hasLimit(_writeReg.maxValue) && val > _writeReg.maxValue) {
-        showWmError(`Value exceeds maximum (${_writeReg.maxValue}).`); return;
+        showWmError(`최댓값(${_writeReg.maxValue})보다 큽니다.`); return;
       }
       try { rawValues = [RegFmt.toRaw(val, _writeReg)]; } catch (e) { showWmError(e.message); return; }
     }
@@ -521,7 +525,7 @@
       hideBusy();
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        showWmError(data.error || `Error (HTTP ${res.status})`);
+        showWmError(errText(data.error) ?? `쓰기에 실패했습니다. (HTTP ${res.status})`);
         wmSubmitBtn.disabled = false;
         return;
       }
@@ -529,7 +533,7 @@
       loadRealtime();
     } catch {
       hideBusy();
-      showWmError('Network error. Please try again.');
+      showWmError('서버에 연결할 수 없습니다. 다시 시도하세요.');
       wmSubmitBtn.disabled = false;
     }
   }

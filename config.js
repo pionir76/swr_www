@@ -112,6 +112,97 @@ const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g,
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+// ── 서버 오류 문구 → 화면 문구 ─────────────────────────────────────────────────
+// 서버는 오류를 { "error": "영어 문구" }로 돌려준다. 화면에 보여 줄 때는 errText()를 거친다.
+// 표에 없는 문구는 원문 그대로 보여 준다(숨기는 것보다 낫다). 문구가 없으면 null.
+//   사용: showMsg(errText(data.error) ?? `저장 실패 (${res.status})`)
+const API_ERRORS = [
+  [/^Permission denied|role required$/i,                 '이 작업을 할 권한이 없습니다.'],
+  [/^Polling is running/i,                               '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
+  [/^Stop polling before/i,                              '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
+  [/^polling stopped$/i,                                 '폴링이 멈춰 있어 쓸 수 없습니다. 폴링을 시작한 후 다시 시도하세요.'],
+  [/^device disabled$/i,                                 '장비가 비활성 상태라 쓸 수 없습니다.'],
+  [/^Device limit reached \(max (\d+)\)/i,               (m) => `장비는 최대 ${m[1]}대까지 등록할 수 있습니다.`],
+  [/^deviceCode already in use/i,                        '이미 사용 중인 장비 코드입니다.'],
+  [/^unifiedAddress already in use/i,                    '이미 사용 중인 통합 주소입니다.'],
+  [/^Manual unifiedAddress must be (\d+)-(\d+)/i,        (m) => `통합 주소는 ${m[1]}~${m[2]} 사이여야 합니다.`],
+  [/^Username already exists/i,                          '이미 있는 사용자 ID입니다.'],
+  [/password must be at least (\d+) characters/i,        (m) => `비밀번호는 ${m[1]}자 이상이어야 합니다.`],
+  [/^Current password is incorrect/i,                    '현재 비밀번호가 맞지 않습니다.'],
+  [/^currentPassword is required/i,                      '현재 비밀번호를 입력하세요.'],
+  [/^The admin account cannot be deleted/i,              '기본 관리자 계정은 삭제할 수 없습니다.'],
+  [/^The admin account status cannot be changed/i,       '기본 관리자 계정의 상태는 바꿀 수 없습니다.'],
+  [/^Default admin account cannot be modified/i,         '기본 관리자 계정은 수정할 수 없습니다.'],
+  [/^Account is disabled/i,                              '비활성화된 계정입니다. 관리자에게 문의하세요.'],
+  [/^Account is locked/i,                                '잠긴 계정입니다. 관리자에게 문의하세요.'],
+  [/^Invalid username or password/i,                     '사용자 ID 또는 비밀번호가 올바르지 않습니다.'],
+  [/^Storage is full/i,                                  '저장 공간이 부족합니다. 트렌드 기록 파일을 지운 뒤 다시 시도하세요.'],
+  [/^Already recording/i,                                '이미 기록 중입니다.'],
+  [/^Cannot delete file while recording/i,               '기록 중인 파일은 삭제할 수 없습니다.'],
+  [/^File not found/i,                                   '파일을 찾을 수 없습니다.'],
+  [/^Failed to delete file/i,                            '파일을 삭제하지 못했습니다.'],
+  [/^Register is read-only|^HMI tag .* is read-only/i,   '읽기 전용이라 쓸 수 없습니다.'],
+  [/is a computed tag and cannot be written/i,           '로직 태그에는 쓸 수 없습니다.'],
+  [/supports single-word registers only/i,               '2워드 이상 레지스터에는 쓸 수 없습니다.'],
+  [/^value (\S+) is outside the allowed range/i,         (m) => `값 ${m[1]}은(는) 허용 범위를 벗어납니다.`],
+  [/^rawValues /i,                                       '쓸 수 없는 값입니다.'],
+  [/^NTP is active/i,                                    'NTP 자동 동기화가 켜져 있습니다. NTP를 끈 뒤 수동 시간을 설정하세요.'],
+  [/^Time is earlier than the OS build date/i,           '장치 소프트웨어의 빌드 날짜보다 이른 시간입니다. 더 늦은 날짜·시간을 입력하세요.'],
+  [/^Invalid timezone/i,                                 '시간대를 바꾸지 못했습니다.'],
+  [/^Invalid datetime format/i,                          '날짜·시간 형식이 올바르지 않습니다.'],
+  [/^(Device|Register|Source register|User|Screen) not found|^HMI tag not found|^tag not found/i,
+                                                         '대상을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.'],
+  [/^slaveId must be (\d+)[-–](\d+)/i,                   (m) => `Slave ID는 ${m[1]}~${m[2]} 사이여야 합니다.`],
+  [/^timeoutMs must be/i,                                '타임아웃은 100~60000 ms 사이여야 합니다.'],
+  [/^intervalMs must be/i,                               '폴링 주기는 100~3600000 ms 사이여야 합니다.'],
+  [/^retryCount must be/i,                               '재시도 횟수는 0~10 사이여야 합니다.'],
+  [/^tcpPort must be|^port must be/i,                    'Port는 1~65535 사이여야 합니다.'],
+  [/^ipAddress must be/i,                                'IP 주소 형식이 올바르지 않습니다.'],
+  [/^protocol .* cannot be used with connType/i,         '연결 방식과 프로토콜이 맞지 않습니다.'],
+  [/^length must be/i,                                   '길이는 1~4 워드여야 합니다.'],
+  [/^localAddress must be/i,                             '주소는 0~65535 사이여야 합니다.'],
+  [/^scale must be/i,                                    '스케일은 0이 아닌 숫자여야 합니다.'],
+  [/^tagName( and type)? (is|are) required|^name is required/i, '이름(태그명)을 입력하세요.'],
+  [/^displayName cannot be empty/i,                      '표시명을 입력하세요.'],
+  [/^Invalid JSON body/i,                                '요청 형식이 올바르지 않습니다.'],
+];
+function errText(error) {
+  if (error == null || error === '') return null;
+  const text = String(error);
+  for (const [re, out] of API_ERRORS) {
+    const m = re.exec(text);
+    if (m) return typeof out === 'function' ? out(m) : out;
+  }
+  return text;
+}
+
+// ── 재시작 기다리기 ────────────────────────────────────────────────────────────
+// 재시작·공장 초기화 뒤에 부른다. 화면을 덮고, 장치가 다시 응답하면 로그인 화면으로 보낸다
+// (재시작하면 로그인 세션이 모두 끝난다). 끝내 응답이 없으면 안내만 남긴다.
+function waitForRestart(message) {
+  const overlay = $('#busyOverlay');
+  const textEl  = overlay?.querySelector('p');
+  const setText = (t) => { if (textEl) textEl.textContent = t; };
+  if (overlay) overlay.hidden = false;
+  setText(message);
+  const started = Date.now();
+  let sawDown = false;
+  const tick = async () => {
+    let up = false;
+    try {
+      const res = await fetch(`${API_BASE}/api/system/language`, { cache: 'no-store' });   // 인증이 필요 없는 조회
+      up = res.ok;
+    } catch { /* 아직 내려가 있음 */ }
+    if (!up) sawDown = true;
+    const sec = (Date.now() - started) / 1000;
+    // 내려갔다가 올라온 것을 봤거나, 내려가는 것을 못 봤어도 충분히 지났으면 끝난 것으로 본다
+    if (up && (sawDown || sec > 15)) { window.location.replace('./login.html'); return; }
+    if (sec > 120) { setText('장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.'); return; }
+    setTimeout(tick, 2000);
+  };
+  setTimeout(tick, 2000);
+}
+
 // select에 값을 넣는다. 목록에 없는 값이면 선택지를 하나 더해 그대로 보여 준다 —
 // 빈칸으로 보이다가 저장할 때 다른 값으로 바뀌는 일을 막는다(단위·스케일·보안 정책 등).
 function setSelectValue(el, value, label = (v) => v) {
@@ -133,8 +224,16 @@ function setSelectValue(el, value, label = (v) => v) {
 const PollingState = (() => {
   const POLL_INTERVAL_MS = 3000;
   let running = null; // null = 아직 확인 전
+  let online  = true; // 서버가 응답하는가(3초마다의 상태 조회로 판단)
   let timer = null;
   const listeners = [];
+  const onlineListeners = [];
+
+  function setOnline(v) {
+    if (v === online) return;
+    online = v;
+    onlineListeners.forEach((fn) => fn(online));
+  }
 
   function notify() {
     listeners.forEach((fn) => fn(running));
@@ -143,16 +242,20 @@ const PollingState = (() => {
   async function refresh() {
     try {
       const res = await apiFetch("/api/polling/status");
-      if (!res.ok) return;
+      if (!res.ok) { if (res.status >= 500) setOnline(false); return; }
+      setOnline(true);
       const data = await res.json();
       if (data.running !== running) {
         running = data.running;
         notify();
       }
     } catch {
-      // 네트워크 오류 — 다음 주기에 재시도
+      setOnline(false);   // 네트워크 오류 — 다음 주기에 재시도
     }
   }
+
+  // 서버 연결이 끊기거나 돌아올 때 알림(화면마다 따로 처리하지 않게 topbar 한 곳에서 표시)
+  function onOnlineChange(fn) { onlineListeners.push(fn); }
 
   async function start() {
     try {
@@ -210,7 +313,9 @@ const PollingState = (() => {
     start,
     stop,
     startPolling,
+    onOnlineChange,
     get running() { return running; },
+    get online() { return online; },
   };
 })();
 

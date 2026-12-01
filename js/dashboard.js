@@ -54,12 +54,17 @@
     return `<tr><td colspan="${colspan}" style="text-align:center;color:#5a6b7e;padding:24px 0">${msg}</td></tr>`;
   }
 
+  // 서버의 내부 값(serial, modbus_rtu …) 대신 장비 관리 화면과 같은 이름으로 보여 준다
+  const CONN_LABEL     = { serial: 'SERIAL', tcp: 'TCP/IP' };
+  const PROTOCOL_LABEL = { modbus_rtu: 'Modbus RTU', modbus_ascii: 'Modbus ASCII', modbus_tcp: 'Modbus TCP',
+                           pclink: 'PC-Link', pclink_sum: 'PC-Link SUM' };
+
   function deviceBadgeHtml(d) {
     // 통신 비활성 장비는 상태가 갱신되지 않아 마지막 상태가 남아 있으므로 "비활성"으로 표시
     if (d.enabled === false) return `<span class="badge disabled">비활성</span>`;
     const state = d.state ?? 'unknown';
     const cls   = state === 'ok' ? 'ok' : state === 'error' ? 'error' : 'warn';
-    const txt   = state === 'ok' ? '정상' : state === 'error' ? '오류' : '알 수 없음';
+    const txt   = state === 'ok' ? '정상' : state === 'error' ? '오류' : '대기';
     return `<span class="badge ${cls}">${txt}</span>`;
   }
 
@@ -141,7 +146,7 @@
     if (kpiOkPct)    kpiOkPct.textContent    = total ? `${Math.round(ok  / total * 100)}%` : '—';
     if (kpiError)    kpiError.textContent    = err;
     if (kpiErrorPct) kpiErrorPct.textContent = total ? `${Math.round(err / total * 100)}%` : '—';
-    if (kpiUnknown)  kpiUnknown.textContent  = unk > 0 ? `알 수 없음 ${unk}대` : ' ';
+    if (kpiUnknown)  kpiUnknown.textContent  = unk > 0 ? `대기 ${unk}대` : ' ';
   }
 
   // ── Polling Status (KPI 전용) ─────────────────────────────────────────────────
@@ -166,8 +171,8 @@
       tr.innerHTML = `
         <td>${escHtml(d.name || '—')}</td>
         <td>${escHtml(d.deviceCode || '—')}</td>
-        <td>${escHtml(d.connType   || '—')}</td>
-        <td>${escHtml(d.protocol   || '—')}</td>
+        <td>${escHtml(CONN_LABEL[d.connType] ?? d.connType ?? '—')}</td>
+        <td>${escHtml(PROTOCOL_LABEL[d.protocol] ?? d.protocol ?? '—')}</td>
         <td>${deviceBadgeHtml(d)}</td>
         <td class="mono" style="text-align:right">${dur}</td>
       `;
@@ -187,8 +192,8 @@
       tr.innerHTML = `
         <td>${escHtml(d.name || '—')}</td>
         <td>${escHtml(d.deviceCode || '—')}</td>
-        <td>${escHtml(d.connType   || '—')}</td>
-        <td>${escHtml(d.protocol   || '—')}</td>
+        <td>${escHtml(CONN_LABEL[d.connType] ?? d.connType ?? '—')}</td>
+        <td>${escHtml(PROTOCOL_LABEL[d.protocol] ?? d.protocol ?? '—')}</td>
         <td>${deviceBadgeHtml(d)}</td>
         <td class="mono" style="text-align:right">${dur}</td>
         <td class="last-error-cell">${escHtml(d.lastError || '—')}</td>

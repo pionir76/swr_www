@@ -161,7 +161,7 @@
           <div class="form-field">
             <label>바이트 오더</label>
             <select class="select" id="rfByteOrder">
-              <option value="default" selected>Follow Device Setting</option>
+              <option value="default" selected>장비 설정 따름</option>
               <option value="big">Big Endian</option>
               <option value="little">Little Endian</option>
             </select>
@@ -170,8 +170,8 @@
           <div class="form-field">
             <label>읽기/쓰기 속성</label>
             <select class="select" id="rfReadOnly">
-              <option value="true" selected>READ ONLY</option>
-              <option value="false">READ/WRITE</option>
+              <option value="true" selected>읽기 전용</option>
+              <option value="false">쓰기 가능</option>
             </select>
           </div>
 
@@ -198,11 +198,11 @@
             <div class="unified-id-wrap">
               <div class="uid-row">
                 <select class="select uid-assign-select" id="rfUidSelect">
-                  <option value="auto">AUTO</option>
-                  <option value="manual">MANUAL</option>
+                  <option value="auto">자동</option>
+                  <option value="manual">수동</option>
                 </select>
                 <input class="input uid-id-input" id="rfUnifiedId" type="number" min="5000" max="5999" placeholder="5000 ~ 5999" disabled />
-                <button class="btn ghost uid-verify-btn" type="button" id="rfUidVerifyBtn" disabled>Verify</button>
+                <button class="btn ghost uid-verify-btn" type="button" id="rfUidVerifyBtn" disabled>중복 확인</button>
               </div>
               <span class="uid-status" id="rfUidStatus"></span>
             </div>
@@ -210,6 +210,7 @@
         </div>
 
         <div class="form-actions">
+          <span id="rfSaveMsg" style="color:#4cd96b; font-size:13px; margin-right:auto; align-self:center;" hidden>저장되었습니다.</span>
           <button class="btn primary" id="saveRegister" data-perm="manager">저장</button>
           <button class="btn danger" id="deleteRegister" data-perm="manager">삭제</button>
         </div>
@@ -296,7 +297,7 @@
       <div class="form-field">
         <label>바이트 오더</label>
         <select class="select" id="arByteOrder">
-          <option value="default" selected>Follow Device Setting</option>
+          <option value="default" selected>장비 설정 따름</option>
           <option value="big">Big Endian</option>
           <option value="little">Little Endian</option>
         </select>
@@ -305,8 +306,8 @@
       <div class="form-field">
         <label>읽기/쓰기 속성</label>
         <select class="select" id="arReadOnly">
-          <option value="true" selected>READ ONLY</option>
-          <option value="false">READ/WRITE</option>
+          <option value="true" selected>읽기 전용</option>
+          <option value="false">쓰기 가능</option>
         </select>
       </div>
 
@@ -334,11 +335,11 @@
         <div class="unified-id-wrap">
           <div class="uid-row">
             <select class="select uid-assign-select" id="arUidSelect">
-              <option value="auto">AUTO</option>
-              <option value="manual">MANUAL</option>
+              <option value="auto">자동</option>
+              <option value="manual">수동</option>
             </select>
             <input class="input uid-id-input" id="arUnifiedId" type="number" min="5000" max="5999" placeholder="5000 ~ 5999" disabled />
-            <button class="btn ghost uid-verify-btn" type="button" id="arUidVerifyBtn" disabled>Verify</button>
+            <button class="btn ghost uid-verify-btn" type="button" id="arUidVerifyBtn" disabled>중복 확인</button>
           </div>
           <span class="uid-status" id="arUidStatus"></span>
         </div>

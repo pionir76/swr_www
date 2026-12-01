@@ -128,6 +128,7 @@ const Auth = {
 // ── 전역 폴링 상태 (topbar) ───────────────────────────────────────────────────
 
 function updatePollingPill(running) {
+  if (!PollingState.online) return;   // 연결 끊김 표시 중에는 덮어쓰지 않는다
   if (running === null) {
     pollingPillText.textContent = "CHECKING…";
     pollingDot.className = "dot";
@@ -146,12 +147,28 @@ function updatePollingPill(running) {
 
 PollingState.subscribe(updatePollingPill);
 
+// 서버가 응답하지 않으면 topbar에 '연결 끊김'을 띄운다 — 화면의 값은 마지막으로 받은 것이므로
+// 사용자가 '정상'으로 오해하지 않게. 다시 응답하면 원래 표시로 돌아간다.
+PollingState.onOnlineChange((online) => {
+  document.body.classList.toggle("server-offline", !online);
+  if (!online) {
+    pollingPillText.textContent = "연결 끊김";
+    pollingDot.className = "dot red";
+    if (topbarOkCount)  topbarOkCount.textContent  = "—";
+    if (topbarErrCount) topbarErrCount.textContent = "—";
+  } else {
+    updatePollingPill(PollingState.running);
+    refreshDeviceStatusSummary();
+  }
+});
+
 const busyOverlay = $("#busyOverlay");
 function showBusy() { if (busyOverlay) busyOverlay.hidden = false; }
 function hideBusy() { if (busyOverlay) busyOverlay.hidden = true; }
 
 pollingPill.addEventListener("click", async () => {
   if (!Session.can("manager")) return;   // 폴링 시작/정지는 Manager 이상
+  if (!PollingState.online) return;
   if (PollingState.running) {
     if (!window.confirm("폴링을 정지하면 모든 장비의 데이터 수집이 중단됩니다.\n계속하시겠습니까?")) return;
   }
@@ -193,10 +210,6 @@ logoutBtn.addEventListener("click", () => Auth.logout());
   const msg = $("#cpMsg"), submit = $("#cpSubmitBtn");
   const show = (text, ok = false) => { msg.textContent = text; msg.style.color = ok ? "#4cd96b" : ""; msg.hidden = false; };
   const close = () => { modal.hidden = true; };
-  const ERR = {   // 서버 문구 → 화면 문구
-    "Current password is incorrect": "현재 비밀번호가 맞지 않습니다.",
-  };
-
   $("#changePwBtn").addEventListener("click", () => {
     userDropdown.hidden = true;
     cur.value = nw.value = cf.value = "";
@@ -225,8 +238,7 @@ logoutBtn.addEventListener("click", () => Auth.logout());
         return;
       }
       const d = await res.json().catch(() => ({}));
-      const m = /at least (\d+)/i.exec(d.error ?? "");
-      show(ERR[d.error] ?? (m ? `비밀번호는 ${m[1]}자 이상이어야 합니다.` : (d.error ?? `변경 실패 (${res.status})`)));
+      show(errText(d.error) ?? `변경 실패 (${res.status})`);
     } catch {
       show("서버에 연결할 수 없습니다.");
     }

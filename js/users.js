@@ -2,6 +2,8 @@
   let allUsers = [];
 
   const ROLE_LABEL = { ADMIN: '관리자', MANAGER: '매니저', USER: '일반사용자' };
+  const STATUS_LABEL = { ACTIVE: '사용', DISABLED: '비활성', LOCKED: '잠김' };
+  const RESULT_LABEL = { success: '성공', invalid_password: '비밀번호 오류', account_disabled: '비활성 계정', account_locked: '잠긴 계정' };
   const ROLE_CLASS  = { ADMIN: 'admin',  MANAGER: 'manager',  USER: 'user' };
 
   const tbody         = $('#userTableBody');
@@ -83,7 +85,7 @@
       tr.dataset.username = u.username;
 
       tr.innerHTML = `
-        <td><span class="account-status ${escHtml(statusCls)}">${escHtml((u.status ?? '').toUpperCase())}</span></td>
+        <td><span class="account-status ${escHtml(statusCls)}">${escHtml(STATUS_LABEL[(u.status ?? '').toUpperCase()] ?? u.status ?? '—')}</span></td>
         <td class="mono">${escHtml(u.username)}</td>
         <td>${escHtml(u.displayName || '—')}</td>
         <td><span class="role-badge ${roleCls}">${escHtml(roleLabel)}</span></td>
@@ -148,7 +150,7 @@
         tr.innerHTML = `
           <td class="mono" style="white-space:nowrap">${fmtDatetime(h.timestamp)}</td>
           <td class="mono">${escHtml(h.username ?? '—')}</td>
-          <td class="login-result ${isSuccess ? 'success' : 'fail'}">${escHtml(h.result ?? '—')}</td>
+          <td class="login-result ${isSuccess ? 'success' : 'fail'}">${escHtml(RESULT_LABEL[(h.result ?? '').toLowerCase()] ?? h.result ?? '—')}</td>
           <td class="mono">${escHtml(h.ip ?? '—')}</td>
         `;
         loginHistoryBody.appendChild(tr);
@@ -242,7 +244,7 @@
 
       if (failed) {
         const data = await failed.json().catch(() => ({}));
-        showDetailMsg((infoSaved ? '기본 정보는 저장됐지만 상태 변경 실패: ' : '') + (data.error ?? `저장 실패 (${failed.status})`));
+        showDetailMsg((infoSaved ? '기본 정보는 저장됐지만 상태 변경 실패: ' : '') + (errText(data.error) ?? `저장 실패 (${failed.status})`));
         if (infoSaved) await loadUsers();
       } else {
         showDetailMsg('저장되었습니다.', false);
@@ -277,10 +279,10 @@
         }
       );
       if (res.ok) {
-        showDetailMsg(`비밀번호를 ${initPw}(으)로 바꿨습니다. 사용자에게 알리고, 로그인한 뒤 바꾸게 하세요.`, false);
+        showDetailMsg(`초기 비밀번호 ${initPw}으로 바꿨습니다. 사용자에게 알리고, 로그인한 뒤 바꾸게 하세요.`, false);
       } else {
         const data = await res.json().catch(() => ({}));
-        showDetailMsg(data.error ?? `초기화 실패 (${res.status})`);
+        showDetailMsg(errText(data.error) ?? `초기화 실패 (${res.status})`);
       }
     } catch {
       showDetailMsg('네트워크 오류가 발생했습니다.');
@@ -307,7 +309,7 @@
         await loadUsers();
       } else {
         const data = await res.json().catch(() => ({}));
-        showDetailMsg(data.error ?? `삭제 실패 (${res.status})`);
+        showDetailMsg(errText(data.error) ?? `삭제 실패 (${res.status})`);
         detailDeleteBtn.disabled = false;
       }
     } catch {
@@ -381,7 +383,7 @@
         await loadUsers();
       } else {
         const data = await res.json().catch(() => ({}));
-        showFormMsg(data.error ?? data.message ?? `오류가 발생했습니다. (${res.status})`);
+        showFormMsg(errText(data.error ?? data.message) ?? `오류가 발생했습니다. (${res.status})`);
         if (nuSubmitBtn) nuSubmitBtn.disabled = false;
       }
     } catch (err) {
@@ -399,7 +401,7 @@
         await loadLoginHistory();
       } else {
         const data = await res.json().catch(() => ({}));
-        alert(data.error ?? `삭제 실패 (${res.status})`);
+        alert(errText(data.error) ?? `삭제 실패 (${res.status})`);
       }
     } catch {
       alert('네트워크 오류가 발생했습니다.');
@@ -463,7 +465,7 @@
         showPolicyMsg('저장되었습니다.', false);
       } else {
         const data = await res.json().catch(() => ({}));
-        showPolicyMsg(data.error ?? `저장 실패 (${res.status})`);
+        showPolicyMsg(errText(data.error) ?? `저장 실패 (${res.status})`);
       }
     } catch {
       showPolicyMsg('네트워크 오류가 발생했습니다.');

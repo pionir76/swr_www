@@ -253,7 +253,7 @@
         const e = await res.json().catch(() => ({}));
         throw new Error(res.status === 422 && ('min' in e || 'max' in e)
           ? `${e.value}은(는) 쓸 수 있는 범위(${e.min ?? '…'} ~ ${e.max ?? '…'}) 밖입니다`
-          : res.status === 405 ? '쓸 수 없는 태그입니다(읽기 전용 또는 로직 태그)' : e.error || `HTTP ${res.status}`);
+          : res.status === 405 ? '쓸 수 없는 태그입니다(읽기 전용 또는 로직 태그)' : errText(e.error) ?? `HTTP ${res.status}`);
       }
     }
   }

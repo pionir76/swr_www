@@ -126,7 +126,7 @@
     return i > 0 ? filename.slice(0, i) : filename;
   }
 
-  // 현재 레코딩 중인 파일의 시작 시각 추정. /api/tfile/status엔 시작 시각이 없어서,
+  // 현재 기록 중인 파일의 시작 시각 추정. /api/tfile/status엔 시작 시각이 없어서,
   // 이미 알고 있는 정보(선택된 파일의 헤더 파싱값 → 파일 목록) 순으로 찾고,
   // 아직 둘 다 없으면(초기 로드 중 등) 경과시간으로 역산한 근사치를 쓴다.
   function findRecordingStartSec(s) {
@@ -137,12 +137,12 @@
   }
 
   // ── 상태 UI 업데이트 ─────────────────────────────────────────
-  // LIVE는 지금 녹화 중인 파일을 볼 때만 쓸 수 있다 — 그 밖에는 단추를 흐리게 막는다
+  // LIVE는 지금 기록 중인 파일을 볼 때만 쓸 수 있다 — 그 밖에는 단추를 흐리게 막는다
   function updateLiveBtn() {
     if (!liveBtn) return;
     const ok = !!(_file && _status?.recording && _status.filename === _file.filename);
     liveBtn.disabled = !ok;
-    liveBtn.title = ok ? '실시간 모드' : '녹화 중인 파일에서만 쓸 수 있습니다';
+    liveBtn.title = ok ? '실시간 모드' : '기록 중인 파일에서만 쓸 수 있습니다';
   }
 
   function updateStatusUI(s) {
@@ -151,7 +151,7 @@
     const rec = s.recording;
 
     if (recDot)     recDot.className = `tfile-rec-dot${rec ? ' recording' : ''}`;
-    if (statusText) statusText.textContent = rec ? '녹화 중' : '대기 중';
+    if (statusText) statusText.textContent = rec ? '기록 중' : '대기 중';
 
     const show = (el, visible) => { if (el) el.hidden = !visible; };
     show(recSep,     rec);
@@ -169,7 +169,7 @@
     if (fileSizeEl)  fileSizeEl.textContent  = rec ? formatBytes(s.fileSize) : '';
 
     if (recToggleBtn) {
-      recToggleBtn.textContent = rec ? '■ 녹화 중지' : '● 녹화 시작';
+      recToggleBtn.textContent = rec ? '■ 기록 중지' : '● 기록 시작';
       recToggleBtn.classList.toggle('primary', !rec);
       recToggleBtn.classList.toggle('danger',  rec);
     }
@@ -223,7 +223,7 @@
 
       item.addEventListener('click', () => selectFile(f.filename));
 
-      // 삭제 버튼 (녹화 중 파일 제외, Manager 이상)
+      // 삭제 버튼 (기록 중 파일 제외, Manager 이상)
       if (!isRec(f.filename) && Session.can('manager')) {
         const delBtn = document.createElement('button');
         delBtn.className = 'tfile-file-del-btn';
@@ -231,13 +231,13 @@
         delBtn.textContent = '✕';
         delBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
-          if (!confirm(`${f.filename} 을 삭제하시겠습니까?`)) return;
+          if (!confirm(`"${f.filename}" 파일을 삭제하시겠습니까?`)) return;
           try {
             const res = await apiFetch(`/api/tfile/files/${encodeURIComponent(f.filename)}`, { method: 'DELETE' });
-            if (!res.ok) { const d = await res.json(); alert(d.error || '삭제 실패'); return; }
+            if (!res.ok) { const d = await res.json(); alert(errText(d.error) ?? '파일을 삭제하지 못했습니다.'); return; }
             if (_file?.filename === f.filename) { _file = null; _allPts = []; _chartPts = []; stopLive(); resetChart(); updateLiveBtn(); }
             await fetchFiles();
-          } catch { alert('삭제 중 오류'); }
+          } catch { alert('파일을 삭제하지 못했습니다. 서버에 연결할 수 없습니다.'); }
         });
         item.appendChild(delBtn);
       }
@@ -260,9 +260,9 @@
     } catch {}
   }
 
-  // 다른 브라우저·사용자가 녹화를 시작·중지해도 따라간다(이 화면의 녹화 버튼도 같은 경로를
+  // 다른 브라우저·사용자가 기록를 시작·중지해도 따라간다(이 화면의 기록 버튼도 같은 경로를
   // 지나지만 중복 호출은 무해 — selectFile은 마지막 선택만 반영).
-  // 새 녹화로 넘어가는 건 사용자가 최신 파일(또는 녹화 중이던 파일)을 보고 있을 때만 —
+  // 새 기록로 넘어가는 건 사용자가 최신 파일(또는 기록 중이던 파일)을 보고 있을 때만 —
   // 지난 파일을 일부러 열어 보는 중이면 화면을 바꾸지 않고 목록만 갱신한다.
   async function followRecordingChange(prev, cur) {
     if (!prev) return;                                   // 첫 조회
@@ -273,10 +273,10 @@
     const latest = _files.reduce((a, f) => (!a || f.startTime > a.startTime ? f : a), null);
     const following = !_file || _file.filename === prevRec || _file.filename === latest?.filename;
 
-    if (prevRec && !curRec && _isLive && _file?.filename === prevRec) stopLive();   // 녹화 끝남
+    if (prevRec && !curRec && _isLive && _file?.filename === prevRec) stopLive();   // 기록 끝남
     await fetchFiles();
     if (_destroyed) return;
-    if (curRec && following && _file?.filename !== curRec) selectFile(curRec);      // 새 녹화
+    if (curRec && following && _file?.filename !== curRec) selectFile(curRec);      // 새 기록
   }
 
   async function fetchFiles() {
@@ -287,7 +287,11 @@
       if (_destroyed) return;
       _files = data.files ?? [];
       renderFileList();
-    } catch {}
+    } catch {
+      // 한 번도 받지 못했으면 '불러오는 중…'이 남지 않게 안내를 띄운다
+      if (!_destroyed && !_files.length && fileItems)
+        fileItems.innerHTML = '<div class="tfile-list-empty">파일 목록을 불러오지 못했습니다</div>';
+    }
   }
 
   // ── 뷰 범위 유틸 ────────────────────────────────────────────
@@ -339,7 +343,7 @@
     };
   }
 
-  // "1픽셀 = 데이터 1개" 기본 뷰 폭(초 단위) — 캔버스 폭(px) × 레코딩 주기(초)
+  // "1픽셀 = 데이터 1개" 기본 뷰 폭(초 단위) — 캔버스 폭(px) × 기록 주기(초)
   // 실제 그래프 영역 폭(px) — 오른쪽 바늘 공간·y축 눈금을 뺀 폭
   function plotWidthPx() {
     const a = _chart?.chartArea;
@@ -354,14 +358,14 @@
     return Math.max(1, (canvasW - 1) * _file.freq);
   }
 
-  // 정지된(레코딩 중이 아닌) 파일의 기본 뷰: 파일 시작점부터 1:1. 데이터가 창보다
+  // 정지된(기록 중이 아닌) 파일의 기본 뷰: 파일 시작점부터 1:1. 데이터가 창보다
   // 짧으면 clampView가 오른쪽 정렬로 바꾼다.
   function computeOneToOneStartWindow() {
     const from = dataStartSec();
     return [from, from + oneToOneWidthSec()];
   }
 
-  // 레코딩 중인(라이브) 파일의 뷰: 종이 기록계처럼 최신 데이터가 늘 오른쪽 끝(바늘
+  // 기록 중인(라이브) 파일의 뷰: 종이 기록계처럼 최신 데이터가 늘 오른쪽 끝(바늘
   // 자리)에 있고 그래프가 왼쪽으로 흘러간다. 데이터가 창보다 적으면 왼쪽은 빈 채로 둔다.
   function computeLiveWindow() {
     const width = oneToOneWidthSec();
@@ -775,7 +779,7 @@
       await loadFullFile(filename, estimatedEnd);
       if (_destroyed || myToken !== _selectToken) return; // 페이지 이탈 or 다른 파일 선택됨 — 이 결과는 버림
 
-      // 뷰 범위 결정: "1픽셀 = 데이터 1개" 기본 뷰. 녹화 중 파일이면 최신이 오른쪽 끝,
+      // 뷰 범위 결정: "1픽셀 = 데이터 1개" 기본 뷰. 기록 중 파일이면 최신이 오른쪽 끝,
       // 아니면 파일 시작점부터(데이터가 창보다 짧으면 오른쪽 정렬). 휠·드래그 한계는
       // renderViewFromMemory가 같은 규칙으로 갱신한다.
       applyNeedleLayout(false);   // 채널 수가 바뀌면 펼침 모드 칸 수가 달라짐 — 1:1 폭 계산 전에
@@ -843,7 +847,7 @@
   // 상태 조회와의 경쟁도 없다. 시각은 서버 응답 개수로 간격을 짐작하는
   // parseSample을 쓰지 않고 from + i × 간격으로 직접 계산한다(to를 넉넉히 잡으므로).
   // 전체 적재 때 서버가 step을 올렸어도(긴 파일) LIVE는 항상 1레코드 간격으로 이어 받는다 —
-  // 같은 간격으로 받으면 갱신이 step × freq초마다로 느려진다(녹화가 길수록 더 느려짐).
+  // 같은 간격으로 받으면 갱신이 step × freq초마다로 느려진다(기록가 길수록 더 느려짐).
   const LIVE_SPAN_SEC = 3600;   // 한 번에 받을 최대 구간 — 밀리면 다음 주기에 나눠 따라잡음
   async function pollLatest() {
     if (_destroyed || !_file || _loadingFull || _liveBusy) return;
@@ -1394,7 +1398,7 @@
 
   // ── 이벤트 바인딩 ────────────────────────────────────────────
 
-  // 녹화 시작/중지 겸용 버튼: 현재 상태(_status.recording)에 따라 동작이 바뀐다.
+  // 기록 시작/중지 겸용 버튼: 현재 상태(_status.recording)에 따라 동작이 바뀐다.
   if (recToggleBtn) recToggleBtn.addEventListener('click', async () => {
     recToggleBtn.disabled = true;
     const wasRecording = !!_status?.recording;
@@ -1408,6 +1412,9 @@
           stopLive();
           await fetchStatus();
           await fetchFiles();
+        } else {
+          const d = await res.json().catch(() => ({}));
+          alert(errText(d.error) ?? '기록을 중지하지 못했습니다.');
         }
       } else {
         const res = await apiFetch('/api/tfile/start', {
@@ -1416,9 +1423,7 @@
         });
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
-          alert(/storage is full/i.test(d.error ?? '')
-            ? '저장 공간이 부족해 녹화를 시작할 수 없습니다.\n시스템 설정 → 트렌드에서 기록 파일을 지운 뒤 다시 시도하세요.'
-            : (d.error || '녹화 시작 실패'));
+          alert(errText(d.error) ?? '기록을 시작하지 못했습니다.');
           return;
         }
         const data = await res.json();
@@ -1427,7 +1432,7 @@
         if (data.filename) selectFile(data.filename);
       }
     } catch {
-      if (!wasRecording) alert('녹화 시작 중 오류');
+      alert(wasRecording ? '기록을 중지하지 못했습니다. 서버에 연결할 수 없습니다.' : '기록을 시작하지 못했습니다. 서버에 연결할 수 없습니다.');
     } finally {
       recToggleBtn.disabled = false;
     }
@@ -1470,7 +1475,7 @@
     await initChart();
 
     if (_status?.recording && _status?.filename) {
-      // 녹화 중이면 현재 파일 자동 선택
+      // 기록 중이면 현재 파일 자동 선택
       await selectFile(_status.filename);
     } else if (_files.length > 0) {
       // 가장 최근 파일 자동 선택
@@ -1480,7 +1485,7 @@
       hideSkeleton();
     }
 
-    // 상태 폴링: 녹화 중이면 레코드 간격(freq)에 맞춰, 대기 중이면 10초마다.
+    // 상태 폴링: 기록 중이면 레코드 간격(freq)에 맞춰, 대기 중이면 10초마다.
     // setInterval 대신 재귀 setTimeout — 매 회 최신 freq로 다음 주기를 다시 계산한다.
     scheduleStatusPoll();
     loadDiskUsage();
@@ -1516,8 +1521,8 @@
   init()
     .then(() => PageLoader.hide(null))
     .catch((err) => {
-      console.error('파일 트렌드 초기화 오류:', err);
-      PageLoader.showError('파일 트렌드를 불러올 수 없습니다.');
+      console.error('트렌드 기록 초기화 오류:', err);
+      PageLoader.showError('트렌드 기록을 불러올 수 없습니다.');
     });
 
 })();

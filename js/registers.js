@@ -354,8 +354,8 @@
       const i         = _registerList.indexOf(r);
       const typeLabel = TYPE_LABELS[r.type] || r.type;
       const propBadge = r.readOnly
-        ? `<span class="badge readonly">읽기전용</span>`
-        : `<span class="badge writable">쓰기가능</span>`;
+        ? `<span class="badge readonly">읽기 전용</span>`
+        : `<span class="badge writable">쓰기 가능</span>`;
       return `
         <tr data-index="${i}">
           <td><input type="checkbox" data-id="${r.id}" ${selectedRegIds.has(r.id) ? 'checked' : ''} /></td>
@@ -487,7 +487,7 @@
       return;
     }
     if (_rfUidMode === 'manual' && !_rfUidVerified) {
-      alert('통합 레지스터 ID의 Verify를 먼저 실행하세요.');
+      alert('통합 레지스터 ID의 [중복 확인]을 먼저 누르세요.');
       return;
     }
 
@@ -508,12 +508,14 @@
 
       if (!res.ok) {
         let msg = `저장 실패 (HTTP ${res.status})`;
-        try { const d = await res.json(); if (d.error) msg = d.error; } catch { /* no-op */ }
+        try { const d = await res.json(); msg = errText(d.error) ?? msg; } catch { /* no-op */ }
         alert(msg);
         return;
       }
 
       await loadRegisters(deviceId);
+      const saved = $('#rfSaveMsg');   // 저장 성공 안내(3초)
+      if (saved) { saved.hidden = false; clearTimeout(saved._t); saved._t = setTimeout(() => { saved.hidden = true; }, 3000); }
     } catch (err) {
       alert(err.message || '서버 오류가 발생했습니다.');
     } finally {
@@ -545,7 +547,7 @@
 
       if (!res.ok) {
         let msg = `삭제 실패 (HTTP ${res.status})`;
-        try { const d = await res.json(); if (d.error) msg = d.error; } catch { /* no-op */ }
+        try { const d = await res.json(); msg = errText(d.error) ?? msg; } catch { /* no-op */ }
         alert(msg);
         return;
       }
@@ -635,7 +637,7 @@
       return;
     }
     if (_arUidMode === 'manual' && !_arUidVerified) {
-      showArMsg('통합 레지스터 ID의 Verify를 먼저 실행하세요.');
+      showArMsg('통합 레지스터 ID의 [중복 확인]을 먼저 누르세요.');
       return;
     }
 
@@ -682,7 +684,7 @@
 
       if (!res.ok) {
         let msg = `등록 실패 (HTTP ${res.status})`;
-        try { const d = await res.json(); if (d.error) msg = d.error; } catch { /* no-op */ }
+        try { const d = await res.json(); msg = errText(d.error) ?? msg; } catch { /* no-op */ }
         showArMsg(msg);
         return;
       }

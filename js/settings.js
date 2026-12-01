@@ -21,7 +21,7 @@
   const tabSubtitles = {
     'settings':             '네트워크 상태를 확인하고 RS485, Modbus TCP Server 설정을 관리합니다.',
     'settings-maintenance': '시스템 정보 확인, 시간 설정, 백업·복원, 공장 초기화를 관리합니다.',
-    'settings-trend':       '트렌드 레코딩 채널과 샘플 간격을 설정합니다.',
+    'settings-trend':       '트렌드 기록 채널과 샘플 간격을 설정합니다.',
     'settings-hmi':         'HMI 설정을 관리하고 HMI 작화 데이터를 파일로 저장하거나 불러옵니다.',
   };
 
@@ -214,7 +214,7 @@
     });
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
-      throw new Error(e.error ?? `serial: HTTP ${res.status}`);
+      throw new Error(errText(e.error) ?? `serial: HTTP ${res.status}`);
     }
   }
 
@@ -241,7 +241,7 @@
     });
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
-      throw new Error(e.error ?? `modbus: HTTP ${res.status}`);
+      throw new Error(errText(e.error) ?? `modbus: HTTP ${res.status}`);
     }
   }
 
@@ -258,7 +258,7 @@
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? `HTTP ${res.status}`);
+        throw new Error(errText(e.error) ?? `HTTP ${res.status}`);
       }
       const defaults = await res.json();
       // 캐시를 기본값으로 교체 후 폼 갱신
@@ -277,7 +277,7 @@
 
   // ── POST /api/system/restart ──────────────────────────────────────
   async function restart() {
-    if (!window.confirm('시스템을 재시작합니다.\n진행 중인 폴링이 중단됩니다. 계속하시겠습니까?')) return;
+    if (!window.confirm('SmartRoute 프로그램을 재시작합니다(장치 전원은 꺼지지 않습니다).\n몇 초 동안 데이터 수집과 화면 접속이 끊깁니다. 계속하시겠습니까?')) return;
     const btn = $('#netRestartBtn');
     if (btn) btn.disabled = true;
     try {
@@ -288,7 +288,7 @@
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       // 재시작 후 앱이 종료되므로 버튼은 disabled 유지
-      showMsg('재시작 요청이 전송되었습니다. 잠시 후 연결이 끊어집니다.');
+      waitForRestart('재시작하는 중입니다… 다시 연결되면 로그인 화면으로 이동합니다.');
     } catch (err) {
       showMsg(`재시작 실패: ${err.message}`, 'error');
       if (btn) btn.disabled = false;
@@ -383,7 +383,7 @@
         minDelay,
       ]);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(errText(data.error) ?? `HTTP ${res.status}`);
       restoreId = data.restoreId;
       renderPreview(data, file);
       setRestoreState('READY_TO_APPLY');
@@ -464,7 +464,7 @@
         setRestoreState('READY_TO_APPLY');
         return;
       }
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(errText(data.error) ?? `HTTP ${res.status}`);
       restoreId = null;
       setRestoreState('DONE');
     } catch (err) {
@@ -494,7 +494,7 @@
       const res = await apiFetch('/api/maintenance/backup');
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? `HTTP ${res.status}`);
+        throw new Error(errText(e.error) ?? `HTTP ${res.status}`);
       }
       const blob = await res.blob();
       const cd   = res.headers.get('Content-Disposition') ?? '';
@@ -513,7 +513,7 @@
     } catch (err) {
       showMsg(`백업 다운로드 실패: ${err.message}`, 'error');
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Download'; }
+      if (btn) { btn.disabled = false; btn.textContent = '내려받기'; }
     }
   }
 
@@ -574,7 +574,7 @@
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (res.status === 409) { showMsg('다른 곳에서 HMI 설정이 바뀌었습니다. 최신 내용을 다시 불러왔으니 확인 후 저장하세요.', 'error'); await loadHmiTab(); return; }
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error ?? `HTTP ${res.status}`); }
+      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(errText(e.error) ?? `HTTP ${res.status}`); }
       showMsg('HMI 설정을 저장했습니다.');
       await loadHmiTab();
     } catch (err) {
@@ -590,7 +590,7 @@
     try {
       const res = await apiFetch('/api/hmi/export');
       if (notSupported(res)) throw new Error('장치가 아직 HMI 내보내기를 지원하지 않습니다(백엔드 반영 전)');
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error ?? `HTTP ${res.status}`); }
+      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(errText(e.error) ?? `HTTP ${res.status}`); }
       const blob = await res.blob();
       const m = (res.headers.get('Content-Disposition') ?? '').match(/filename="?([^"]+)"?/);
       const filename = m ? m[1] : `swr_hmi_${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15)}.json`;
@@ -602,7 +602,7 @@
     } catch (err) {
       showMsg(`HMI 내보내기 실패: ${err.message}`, 'error');
     } finally {
-      btn.textContent = 'Download'; btn.disabled = !canEditHmi();
+      btn.textContent = '내려받기'; btn.disabled = !canEditHmi();
     }
   }
 
@@ -615,9 +615,9 @@
   // 검증·적용 공통 오류 문구(400 메시지는 서버가 문제 위치를 담아 준다)
   async function hmiImportError(res) {
     const e = await res.json().catch(() => ({}));
-    return new Error(res.status === 413 ? `화면 내용이 너무 큽니다(화면 하나당 256KB). ${e.error ?? ''}`.trim()
+    return new Error(res.status === 413 ? `화면 내용이 너무 큽니다(화면 하나당 256KB). ${errText(e.error) ?? ''}`.trim()
       : res.status === 409 ? `화면 수가 장치 한도(${e.maxScreens ?? '—'}개)를 넘습니다.`
-      : e.error ?? `HTTP ${res.status}`);
+      : errText(e.error) ?? `HTTP ${res.status}`);
   }
 
   async function validateHmiFile(file) {
@@ -720,7 +720,7 @@
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        showMsg(`저장 실패: ${d.error || `HTTP ${res.status}`}`, 'error');
+        showMsg(`저장 실패: ${errText(d.error) ?? `HTTP ${res.status}`}`, 'error');
         return;
       }
       showMsg('NTP 서버가 저장되었습니다. 재시작 후 적용됩니다.');
@@ -737,12 +737,12 @@
     ['set-ntp timed out', 'NTP 설정이 제시간에 끝나지 않았습니다. 잠시 후 상태를 확인하고 다시 시도하세요.'],
   ];
   const timeErrText = (d, res) => {
-    const raw = d.error || `HTTP ${res.status}`;
+    const raw = errText(d.error) ?? `HTTP ${res.status}`;
     return TIME_ERRORS.find(([key]) => raw.includes(key))?.[1] ?? raw;
   };
 
   let _ntpEnabled      = true;  // 조회 전까지는 보수적으로 true(수동 입력 비활성) 가정
-  let _recordingActive = false; // 트렌드 레코딩 중이면 시간대/시간 변경 자체를 막음
+  let _recordingActive = false; // 트렌드 기록 중이면 시간대/시간 변경 자체를 막음
 
   function updateSystimeGuards() {
     const tzSel       = $('#timezoneSelect');
@@ -753,7 +753,7 @@
     // NTP가 꺼져 있으면(수동 시간 관리 모드) 시간대 변경은 막는다 — 시간대만 바꾸고
     // 수동 시간을 다시 안 맞추면 표시 시각이 꼬이는 걸 방지. NTP/수동시간/시간대는
     // 서로 배타적으로 하나만 활성화된다. 적용 버튼은 하나를 공유하며, NTP 상태에 따라
-    // 시간대 적용/수동시간 적용으로 동작이 바뀐다(레코딩 중일 때만 버튼 자체를 잠금).
+    // 시간대 적용/수동시간 적용으로 동작이 바뀐다(기록 중일 때만 버튼 자체를 잠금).
     const tzBlocked = _recordingActive || !_ntpEnabled;
     if (tzSel) tzSel.disabled = tzBlocked;
 
@@ -764,7 +764,7 @@
 
     if (hint) {
       if (_recordingActive) {
-        hint.textContent = '레코딩 중에는 시간대·시간을 변경할 수 없습니다. 먼저 레코딩을 정지하세요.';
+        hint.textContent = '기록 중에는 시간대·시간을 변경할 수 없습니다. 먼저 기록을 정지하세요.';
         hint.hidden = false;
       } else if (!_ntpEnabled) {
         hint.textContent = 'NTP가 꺼진 상태에서는 시간대를 변경할 수 없습니다. 시간대를 바꾸려면 NTP를 다시 켜세요.';
@@ -792,7 +792,10 @@
       if (manualInput && d.localTime) manualInput.value = d.localTime.slice(0, 19);
 
       updateSystimeGuards();
-    } catch (_) { /* API 미구현 시 무시 */ }
+    } catch (_) {
+      const hint = $('#systimeHint');
+      if (hint) { hint.textContent = '시간 설정을 불러오지 못했습니다.'; hint.hidden = false; }
+    }
   }
 
   async function loadRecordingGuardState() {
@@ -806,8 +809,8 @@
     } catch (_) { /* tfile API 미구현 시 무시 */ }
   }
 
-  // 녹화 중에는 트렌드 채널/샘플 간격 설정과 전체 삭제를 잠근다 — 이미 시작된
-  // 파일의 헤더는 시작 시점 설정으로 고정되므로, 녹화 중 변경은 혼란만 준다.
+  // 기록 중에는 트렌드 채널/샘플 간격 설정과 전체 삭제를 잠근다 — 이미 시작된
+  // 파일의 헤더는 시작 시점 설정으로 고정되므로, 기록 중 변경은 혼란만 준다.
   function updateTrendGuards() {
     $$('input[name="trendInterval"]').forEach((r) => { r.disabled = _recordingActive; });
 
@@ -833,7 +836,7 @@
 
     const deleteNote = $('#trendDeleteAllNote');
     if (deleteNote) {
-      deleteNote.textContent = _recordingActive ? '⚠ 녹화 중입니다. 정지한 후 삭제할 수 있습니다.' : '';
+      deleteNote.textContent = _recordingActive ? '⚠ 기록 중입니다. 정지한 후 삭제할 수 있습니다.' : '';
       deleteNote.className   = `factory-reset-note${_recordingActive ? ' polling-warn' : ''}`;
     }
   }
@@ -891,7 +894,7 @@
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        showMsg(`시간대 변경 실패: ${d.error || `HTTP ${res.status}`}`, 'error');
+        showMsg(`시간대 변경 실패: ${errText(d.error) ?? `HTTP ${res.status}`}`, 'error');
         return;
       }
       showMsg('시간대가 변경되었습니다.');
@@ -899,7 +902,7 @@
     } catch (err) {
       showMsg(`시간대 변경 실패: ${err.message}`, 'error');
     } finally {
-      updateSystimeGuards(); // 단일 소스(NTP/레코딩 상태)로 다시 계산 — 임의로 덮어쓰지 않음
+      updateSystimeGuards(); // 단일 소스(NTP/기록 상태)로 다시 계산 — 임의로 덮어쓰지 않음
     }
   }
 
@@ -928,7 +931,7 @@
     } catch (err) {
       showMsg(`시간 설정 실패: ${err.message}`, 'error');
     } finally {
-      updateSystimeGuards(); // 단일 소스(NTP/레코딩 상태)로 다시 계산 — 임의로 덮어쓰지 않음
+      updateSystimeGuards(); // 단일 소스(NTP/기록 상태)로 다시 계산 — 임의로 덮어쓰지 않음
     }
   }
 
@@ -958,7 +961,7 @@
     if (allowed) {
       hint.hidden = true;
     } else {
-      hint.textContent = '⚠ Admin 또는 Manager 계정으로만 언어를 변경할 수 있습니다.';
+      hint.textContent = '⚠ 관리자 또는 매니저 계정으로만 언어를 변경할 수 있습니다.';
       hint.hidden = false;
     }
   }
@@ -973,7 +976,7 @@
     try {
       const result = await I18n.setLanguage(lang);
       if (!result.ok) {
-        showMsg(`언어 변경 실패: ${result.error || `HTTP ${result.status}`}`, 'error');
+        showMsg(`언어 변경 실패: ${errText(result.error) ?? `HTTP ${result.status}`}`, 'error');
         return;
       }
       loadPage(getCurrentPage()); // 현재 페이지를 새 언어로 다시 렌더링
@@ -1142,7 +1145,7 @@
       note.className   = 'factory-reset-note polling-warn';
       btn.disabled     = true;
     } else if (!Session.can('admin')) {
-      note.textContent = '⚠ Admin 계정으로만 공장 초기화를 수행할 수 있습니다.';
+      note.textContent = '⚠ 관리자 계정으로만 공장 초기화를 수행할 수 있습니다.';
       note.className   = 'factory-reset-note role-warn';
       btn.disabled     = true;
     } else {
@@ -1240,7 +1243,7 @@
 
       if (!frRes.ok) {
         const e = await frRes.json().catch(() => ({}));
-        throw new Error(e.error ?? `HTTP ${frRes.status}`);
+        throw new Error(errText(e.error) ?? `HTTP ${frRes.status}`);
       }
 
       // 자동 재시작
@@ -1249,7 +1252,7 @@
         headers: { 'Content-Type': 'application/json' },
         body:    '{}',
       });
-      showMsg('공장 초기화가 완료되었습니다. 시스템을 재시작합니다…');
+      waitForRestart('공장 초기화가 끝났습니다. 재시작하는 중입니다… 다시 연결되면 로그인 화면으로 이동합니다.');
     } catch (err) {
       showMsg(`공장 초기화 실패: ${err.message}`, 'error');
       const idleEl = $('#factoryResetIdle');
@@ -1504,7 +1507,7 @@
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.error ?? `HTTP ${res.status}`);
+        throw new Error(errText(e.error) ?? `HTTP ${res.status}`);
       }
 
       const saved = await res.json();
@@ -1525,7 +1528,7 @@
   }
 
   // ── 적용 버튼 ────────────────────────────────────────────────────
-  // 파일 기반 레코딩은 채널 구성을 바꿔도 기존 파일(자체 헤더 보유)에 영향이 없으므로,
+  // 파일 기반 기록은 채널 구성을 바꿔도 기존 파일(자체 헤더 보유)에 영향이 없으므로,
   // 과거 DB 방식처럼 "채널 변경 시 데이터 전체 삭제" 경고/확인 절차가 필요 없다.
   const trendApplyBtn = $('#trendApplyBtn');
   if (trendApplyBtn) {
@@ -1595,7 +1598,7 @@
       ]);
 
       $('#trendDeleteAllModal').hidden = true;
-      showMsg(`녹화 파일 ${deletedCount}개가 삭제되었습니다.`);
+      showMsg(`기록 파일 ${deletedCount}개가 삭제되었습니다.`);
     } catch (err) {
       showMsg(`전체 삭제 실패: ${err.message}`, 'error');
     } finally {
