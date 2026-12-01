@@ -374,6 +374,12 @@
   color: #4cd96b;
 }
 
+.tfile-live-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
 .tfile-live-btn.active {
   background: rgba(76,217,107,0.12);
   border-color: rgba(76,217,107,0.35);

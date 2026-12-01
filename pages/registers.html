@@ -2,7 +2,7 @@
   <div class="page-title-row">
     <div>
       <h1>레지스터 관리</h1>
-      <p>장비별 레지스터 항목과 실시간 값을 관리합니다.</p>
+      <p>장비별 레지스터 항목을 관리합니다.</p>
     </div>
 
     <div class="page-actions">
@@ -25,24 +25,18 @@
         <input
           type="text"
           class="input"
+          id="regSearchInput"
           placeholder="태그명, 표시명, 주소 검색"
         />
       </div>
 
       <div class="filter-group">
-        <select class="select">
-          <option>전체 타입</option>
-          <option>Holding Register</option>
-          <option>Input Register</option>
-          <option>Coil</option>
-          <option>Discrete Input</option>
-        </select>
-
-        <select class="select">
-          <option>전체 상태</option>
-          <option>정상</option>
-          <option>오류</option>
-          <option>범위초과</option>
+        <select class="select" id="regTypeFilter">
+          <option value="">전체 타입</option>
+          <option value="holding_register">Holding Register</option>
+          <option value="input_register">Input Register</option>
+          <option value="coil">Coil</option>
+          <option value="discrete_input">Discrete Input</option>
         </select>
       </div>
     </div>
@@ -212,28 +206,6 @@
               </div>
               <span class="uid-status" id="rfUidStatus"></span>
             </div>
-          </div>
-        </div>
-
-        <div class="register-value-card">
-          <div class="meta-row">
-            <span>실시간 값</span>
-            <b class="value-blue">6.8 °C</b>
-          </div>
-
-          <div class="meta-row">
-            <span>유효 상태</span>
-            <b class="green-text">정상</b>
-          </div>
-
-          <div class="meta-row">
-            <span>범위 상태</span>
-            <b class="green-text">정상</b>
-          </div>
-
-          <div class="meta-row">
-            <span>최근 수집 시각</span>
-            <b>2025-05-20 10:24:31</b>
           </div>
         </div>
 

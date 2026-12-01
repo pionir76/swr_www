@@ -26,7 +26,6 @@
   const rfMax       = $('#rfMax');
   const formChip    = document.querySelector('.register-detail-panel .form-chip');
   const saveBtn           = $('#saveRegister');
-  const resetBtn          = $('#resetRegister');
   const deleteBtn         = $('#deleteRegister');
   const bulkDeleteRegBtn  = $('#bulkDeleteRegisterBtn');
   const selectAllCheckbox = $('#registerTableBody')?.closest('table')?.querySelector('thead input[type="checkbox"]');
@@ -309,13 +308,36 @@
     regPaginationEl.appendChild(btn('›', currentPage + 1, false, currentPage >= totalPages));
   }
 
+  // ── 검색·타입 필터 ───────────────────────────────────────────────────────
+  // 지금 장비의 목록(_registerList) 안에서만 거른다. 줄 번호(data-index)는 전체 목록 기준 그대로.
+  const regSearchInput = $('#regSearchInput');
+  const regTypeFilter  = $('#regTypeFilter');
+
+  function filteredList() {
+    const q    = (regSearchInput?.value ?? '').trim().toLowerCase();
+    const type = regTypeFilter?.value ?? '';
+    if (!q && !type) return _registerList;
+    return _registerList.filter((r) => {
+      if (type && r.type !== type) return false;
+      if (!q) return true;
+      const addr = String(r.localAddress).padStart(5, '0');
+      const uni  = r.unifiedAddress >= 0 ? String(40000 + r.unifiedAddress) : '';
+      return [r.tagName, r.displayName, addr, uni].some((v) => String(v ?? '').toLowerCase().includes(q));
+    });
+  }
+
+  const onFilterChange = () => { currentPage = 1; renderPage(); };
+  regSearchInput?.addEventListener('input', onFilterChange);
+  regTypeFilter?.addEventListener('change', onFilterChange);
+
   function renderPage() {
-    const total      = _registerList.length;
+    const list       = filteredList();
+    const total      = list.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     if (currentPage > totalPages) currentPage = totalPages;
 
     const start = (currentPage - 1) * pageSize;
-    const paged = _registerList.slice(start, start + pageSize);
+    const paged = list.slice(start, start + pageSize);
     const end   = start + paged.length;
 
     if (regPageInfo) {
@@ -325,8 +347,15 @@
     }
     renderPagination(totalPages);
 
-    tableBody.innerHTML = paged.map((r, pi) => {
-      const i         = start + pi;
+    if (!total && _registerList.length) {
+      tableBody.innerHTML =
+        `<tr><td colspan="10" class="muted" style="text-align:center; height:64px;">조건에 맞는 레지스터가 없습니다.</td></tr>`;
+      updateSelectAllCheckbox();
+      return;
+    }
+
+    tableBody.innerHTML = paged.map((r) => {
+      const i         = _registerList.indexOf(r);
       const typeLabel = TYPE_LABELS[r.type] || r.type;
       const propBadge = r.readOnly
         ? `<span class="badge readonly">읽기전용</span>`
@@ -383,7 +412,8 @@
       );
       if (idx >= 0) {
         _selectedReg = registers[idx];
-        currentPage  = Math.ceil((idx + 1) / pageSize);
+        const pos = filteredList().indexOf(_selectedReg);   // 필터가 걸려 있으면 걸러진 목록 기준
+        if (pos >= 0) currentPage = Math.ceil((pos + 1) / pageSize);
       } else {
         clearDetailPanel();
       }
@@ -495,11 +525,6 @@
       saveBtn.disabled = false;
       saveBtn.textContent = '저장';
     }
-  });
-
-  // ── 초기화 (원래 값으로 복원) ─────────────────────────────────────────────
-  resetBtn?.addEventListener('click', () => {
-    if (_origReg) fillDetailPanel(_origReg);
   });
 
   // ── DELETE /api/devices/:id/registers (삭제) ─────────────────────────────

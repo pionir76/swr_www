@@ -44,7 +44,7 @@
             <div class="form-grid">
               <div class="form-field full field-disabled">
                 <label>Device</label>
-                <input class="input readonly-input" data-serial="device" value="/dev/ttymxc1" disabled>
+                <input class="input readonly-input" data-serial="device" value="" disabled>
               </div>
               <div class="form-field">
                 <label>Baudrate</label>
@@ -85,21 +85,21 @@
         <article class="panel settings-panel">
           <div class="panel-header">
             <h2><span class="header-icon">▧</span>Modbus TCP Server</h2>
-            <span class="setting-chip active">외부 접근 사용</span>
+            <span class="setting-chip" id="modbusChip">—</span>
           </div>
           <div class="settings-form-block" data-perm-lock="admin">
             <div class="setting-row">
               <label>사용 여부</label>
-              <label class="switch"><input type="checkbox" data-modbus="enabled" checked><span></span></label>
+              <label class="switch"><input type="checkbox" data-modbus="enabled"><span></span></label>
             </div>
             <div class="form-grid">
               <div class="form-field">
                 <label>Port</label>
-                <input class="input" data-modbus="port" value="502">
+                <input class="input" data-modbus="port" value="">
               </div>
               <div class="form-field">
                 <label>Slave ID</label>
-                <input class="input" data-modbus="slaveId" value="1">
+                <input class="input" data-modbus="slaveId" value="">
               </div>
             </div>
           </div>
@@ -145,12 +145,16 @@
               <span>마지막 업데이트 날짜</span>
               <strong id="sysLastUpdate">—</strong>
             </div>
+            <div class="system-info-item">
+              <span>빌드</span>
+              <strong id="sysBuild">—</strong>
+            </div>
           </div>
 
           <div class="ntp-box" data-perm-lock="admin">
             <label>NTP 서버</label>
             <div class="ntp-row">
-              <input class="input" id="ntpServerInput" value="pool.ntp.org" />
+              <input class="input" id="ntpServerInput" value="" />
               <button class="btn primary" id="ntpApplyBtn">적용</button>
             </div>
             <div class="ntp-status-row">
@@ -335,7 +339,7 @@
           </div>
         </article>
 
-        <!-- 우: 언어 + 파라메터 + 펌웨어 (세로 스택) -->
+        <!-- 우: 언어 + 파라메터 (세로 스택) -->
         <div class="maintenance-right-col">
 
           <!-- 언어 설정 -->
@@ -447,47 +451,6 @@
               <div class="restore-status-box">
                 <div class="restore-spinner"></div>
                 <span>공장 초기화 중… 시스템을 재시작합니다.</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- 펌웨어 업데이트 -->
-          <article class="panel maintenance-firmware-card">
-            <div class="maintenance-card-header">
-              <div class="maintenance-icon">⚙</div>
-              <div>
-                <h2>펌웨어 업데이트</h2>
-                <p>펌웨어 파일을 업로드하여 시스템을 업데이트합니다.</p>
-              </div>
-            </div>
-
-            <div class="firmware-update-panel">
-              <div class="firmware-top-row">
-                <div class="firmware-version-box">
-                  <span>현재 펌웨어</span>
-                  <strong>Firmware v1.2.0</strong>
-                  <small>Build Date : 2025-05-20</small>
-                </div>
-
-                <label class="firmware-file-drop">
-                  <input type="file" />
-                  <div class="firmware-file-icon">⬆</div>
-                  <div>
-                    <span>업데이트 파일 선택 또는 드래그 & 드롭</span>
-                    <small>.bin 또는 .swu 파일을 업로드하세요</small>
-                  </div>
-                </label>
-              </div>
-
-              <div class="firmware-bottom-row">
-                <div class="firmware-progress-box">
-                  <div class="progress-head">
-                    <span>업데이트 대기</span>
-                    <b>0%</b>
-                  </div>
-                  <div class="progress-bar"><span style="width:0%"></span></div>
-                </div>
-                <button class="btn primary firmware-start-btn">↻ 업데이트 시작</button>
               </div>
             </div>
           </article>

@@ -329,6 +329,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   PollingState.startPolling();
 
+  // 사이드바 아래 버전(마우스를 올리면 빌드 정보)
+  apiFetch("/api/system/info").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const el = $("#appVersion");
+    if (!el || !d?.info) return;
+    el.textContent = versionLabel(d.info);
+    el.title = buildLabel(d.info) ?? "";
+  }).catch(() => {});
+
   refreshDeviceStatusSummary();
   setInterval(refreshDeviceStatusSummary, 3000);
 

@@ -20,7 +20,7 @@
 
   const tabSubtitles = {
     'settings':             '네트워크 상태를 확인하고 RS485, Modbus TCP Server 설정을 관리합니다.',
-    'settings-maintenance': '시스템 정보 확인, 백업·복원, 펌웨어 업데이트 및 재시작을 관리합니다.',
+    'settings-maintenance': '시스템 정보 확인, 시간 설정, 백업·복원, 공장 초기화를 관리합니다.',
     'settings-trend':       '트렌드 레코딩 채널과 샘플 간격을 설정합니다.',
     'settings-hmi':         'HMI 설정을 관리하고 HMI 작화 데이터를 파일로 저장하거나 불러옵니다.',
   };
@@ -163,6 +163,11 @@
     if (port) port.value = mbs.port ?? '';
     const slaveId = $("[data-modbus='slaveId']");
     if (slaveId) slaveId.value = mbs.slaveId ?? '';
+    const chip = $('#modbusChip');
+    if (chip) {
+      chip.textContent = mbs.enabled ? '외부 접근 사용' : '사용 안 함';
+      chip.classList.toggle('active', !!mbs.enabled);
+    }
   }
 
   // ── 저장: RS485·Modbus (네트워크는 OS 이미지 고정 — 보기 전용) ───────
@@ -969,6 +974,7 @@
         set('sysRevision',   d.info.rev   != null ? `Rev.${String(d.info.rev).padStart(3, '0')}`     : null);
         set('sysZcode',      d.info.zcode != null ? `Zcode.${String(d.info.zcode).padStart(2, '0')}` : null);
         set('sysLastUpdate', d.info.lastUpdateDate);
+        set('sysBuild',      buildLabel(d.info));
       }
 
       if (d.summary) {

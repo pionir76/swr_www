@@ -137,8 +137,17 @@
   }
 
   // ── 상태 UI 업데이트 ─────────────────────────────────────────
+  // LIVE는 지금 녹화 중인 파일을 볼 때만 쓸 수 있다 — 그 밖에는 단추를 흐리게 막는다
+  function updateLiveBtn() {
+    if (!liveBtn) return;
+    const ok = !!(_file && _status?.recording && _status.filename === _file.filename);
+    liveBtn.disabled = !ok;
+    liveBtn.title = ok ? '실시간 모드' : '녹화 중인 파일에서만 쓸 수 있습니다';
+  }
+
   function updateStatusUI(s) {
     if (!s) return;
+    updateLiveBtn();
     const rec = s.recording;
 
     if (recDot)     recDot.className = `tfile-rec-dot${rec ? ' recording' : ''}`;
@@ -226,7 +235,7 @@
           try {
             const res = await apiFetch(`/api/tfile/files/${encodeURIComponent(f.filename)}`, { method: 'DELETE' });
             if (!res.ok) { const d = await res.json(); alert(d.error || '삭제 실패'); return; }
-            if (_file?.filename === f.filename) { _file = null; _allPts = []; _chartPts = []; stopLive(); resetChart(); }
+            if (_file?.filename === f.filename) { _file = null; _allPts = []; _chartPts = []; stopLive(); resetChart(); updateLiveBtn(); }
             await fetchFiles();
           } catch { alert('삭제 중 오류'); }
         });
@@ -741,6 +750,7 @@
       if (_destroyed || myToken !== _selectToken) return; // 페이지 이탈 or 다른 파일 선택됨 — 중단
 
       _file = { filename, ...parsed };
+      updateLiveBtn();
 
       // 채널별 색상 배정 (처음 한 번)
       for (let i = 0; i < _file.chCnt; i++) {

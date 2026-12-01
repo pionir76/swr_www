@@ -82,6 +82,20 @@ const Session = {
   },
 };
 
+// ── 버전·빌드 표기 ─────────────────────────────────────────────────────────────
+// GET /api/system/info의 info로 만든다(사이드바 아래, 시스템 설정 → 시스템 정보).
+// buildTime은 UTC(끝에 Z)라 브라우저 현지 시각으로 바꿔 보여 준다.
+function versionLabel(info) {
+  return info?.ver != null ? `v${info.ver}.${info.rev ?? 0}` : '';
+}
+function buildLabel(info) {
+  if (!info?.buildCommit) return null;
+  const d = info.buildTime ? new Date(info.buildTime) : null;
+  if (!d || isNaN(d)) return info.buildCommit;
+  const p = (n) => String(n).padStart(2, '0');
+  return `${info.buildCommit} (${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())})`;
+}
+
 // 이더넷 포트 이름 — 장치 내부 이름(eth0/eth1)은 보드 배선과 어긋날 수 있어 화면에는 역할로 표시.
 // 역할은 앱 설정(/api/config network.interfaces[].role)을 따른다.
 const PORT_ROLE = {
