@@ -26,6 +26,110 @@
 
 ---
 
+## 2026-12-01 (3차) — 제품 마무리 2-2: 트렌드·백업·초기화·계정
+
+화면에서 손볼 것이 있는 항목부터 적습니다.
+
+- **트렌드 값 없음 표시 (화면 작업 필요):** 기록 순간 값이 없는 채널(통신 끊김으로 품질 `bad`, 장비 비활성, 폴링 정지, 없는 레지스터)은 이제 0이 아니라 unsigned 채널 `0xFFFF`, signed 채널(`isSigned`=1) `0x8000`으로 기록합니다. 이 값을 쓰는 파일은 메인 헤더 offset 4(`REV`)가 **1**입니다. 그래프에서는 끊긴 구간으로 그려 주세요. 예전 파일(`REV`=0)은 그대로 0입니다.
+- **트렌드 녹화 유지:** 녹화 중에 재시작하면 다시 켜질 때 새 파일로 이어서 녹화합니다. `POST /api/tfile/stop`으로 멈췄거나 아래처럼 스스로 멈췄으면 이어 가지 않습니다.
+- **트렌드 저장 공간:**
+  - 남은 공간이 10% 미만이면 가장 오래된 `.tnd`부터 지웁니다(녹화 중인 파일 제외, 시스템 로그 WARN).
+  - 지울 것이 없는데 5% 미만이면 녹화를 멈춥니다(ERROR). 이때 `POST /api/tfile/start`는 500 `{ "error": "Storage is full" }`입니다.
+  - 녹화가 스스로 멈추면 `GET /api/tfile/status`의 `recording`이 `false`가 됩니다(4GB 초과·쓰기 오류도 같음).
+- **공장 초기화(`POST /api/maintenance/factory-reset`):**
+  - 요청한 세션만 남기고 나머지 세션을 모두 끊습니다(다음 요청에서 401).
+  - 로그인 이력도 지웁니다.
+  - 트렌드 녹화를 멈추고, 재시작 뒤에도 이어 가지 않습니다(`.tnd` 파일은 남김).
+  - DB 단계가 실패하면 설정 파일을 되돌리고 500을 돌려줍니다.
+- **백업·복원:**
+  - 백업에 장비 `pollMode`와 트렌드 설정(`config.json`의 `trend`)이 들어갑니다.
+  - `config` 복원이 트렌드 설정도 되돌립니다. 검사(주기 1·5·10·30·60, 채널 16개 이하)를 통과하지 못하면 지금 값을 유지하고 WARN을 남깁니다. 예전 백업에는 `trend`가 없으므로 지금 값을 유지합니다.
+  - 응답 모양은 같습니다.
+- **비밀번호 저장 방식:**
+  - 솔트를 넣은 반복 해시(`pbkdf2-sha256$…`)로 바꿨습니다. 기존 계정은 다음 로그인 때 바뀝니다.
+  - API와 화면은 그대로이고, 로그인 응답은 약 0.1초 걸립니다.
+  - 바뀐 계정은 이전 버전 swr로 되돌리면 로그인할 수 없습니다.
+- **로그인 이력:** 최근 5,000건만 보관합니다.
+- **Modbus 서버:**
+  - 주소 0–65534 전체에 응답합니다. 레지스터가 없는 주소는 0입니다(전에는 큰 주소에서 예외 0x02).
+  - 부팅 뒤 추가하거나 바꾼 레지스터도 재시작 없이 바로 응답합니다.
+- **명세에만 적은 것(동작 변화 없음):**
+  - `users` 복원은 없는 사용자만 추가합니다. 기존 계정의 비밀번호·역할·상태는 바꾸지 않습니다.
+  - `hostname`은 OS에 적용되지 않는 표시용 이름입니다.
+  - 장비 복원은 재시작 뒤에 반영됩니다.
+
+---
+
+## 2026-12-01 (2차) — 제품 마무리 2-1: 쓰기·응답 없는 장비·멈춤·종료
+
+- **폴링이 멈춰 있으면 장비 쓰기를 거부합니다:** `POST /api/registers/{id}/write`와 register 태그의 `POST /api/hmi/write`는 409 `{ "error": "polling stopped" }`, 상위 Modbus 서버 쓰기는 예외 0x04입니다. 전에는 멈춘 동안 쌓였다가 폴링을 다시 시작할 때 한꺼번에 장비로 나갔습니다. 폴링을 멈추면 쌓여 있던 쓰기도 버립니다.
+- **쓰기 재시도:**
+  - 장비 설정의 `retryCount`를 씁니다(전에는 저장만 되고 3으로 고정).
+  - 실패한 쓰기는 다음 주기에 순서를 지켜 다시 보냅니다. 같은 레지스터에 나중 값이 있으면 실패한 앞 값은 버립니다(전에는 오래된 값이 나중에 덮어쓸 수 있었음).
+  - 끝내 실패하면 시스템 로그 WARN `Write failed: <장비> <태그> (address N): <원인>`을 남깁니다.
+- **응답 없는 장비:** 첫 요청에 응답이 없으면(타임아웃, 연결 실패, 포트 닫힘) 그 장비의 이번 주기 나머지 요청은 보내지 않고 같은 오류로 처리합니다. 꺼진 장비 하나가 RS-485 버스를 요청 묶음 수 × 타임아웃만큼 붙잡던 문제입니다. 화면에는 같은 오류가 모든 레지스터에 보입니다.
+- **시리얼 포트:** 열 수 없거나 쓰다가 고장 나면 5초마다 다시 엽니다(전에는 시리얼 폴링이 끝나 버림). 그동안 장비는 `error`, 원인 `RTU: serial bus not open`, 3회 뒤 경보입니다.
+- **응답이 막히지 않습니다:**
+  - `PUT /api/system/ntp`(약 10초), `timezone`, `time`, `GET /api/system/time`이 실행되는 동안에도 다른 API와 Modbus 서버, 트렌드 기록이 멈추지 않습니다. 응답 모양은 같습니다.
+  - `POST /api/polling/stop`은 요청 하나 길이 안에 끝납니다(전에는 장비 한 주기 전체를 기다림).
+- **종료:** `systemctl stop`·재부팅 때 트렌드 파일을 닫고 폴링을 멈추고 로그를 모두 쓴 뒤 끝납니다(시스템 로그 `Application stopped.`).
+- 시스템 로그 문구: `Polling started. Total devices: N` → `Polling started. Enabled devices: N of M`.
+
+---
+
+## 2026-12-01 — 제품 마무리 1단계: 권한·입력 검사·통신·복원
+
+출시 전 백엔드 점검의 1단계입니다. 권한은 `swr/docs/policy/user-management.md`(정책 문서) 기준으로 바꿨습니다. 화면에 영향이 있는 것부터 적습니다.
+
+### 권한 (403이 새로 날 수 있음)
+
+| 엔드포인트 | 전 | 지금 |
+|---|---|---|
+| `POST`·`PUT`·`DELETE /api/users…`, `PUT /api/users/{u}/status` | Manager 이상 | **Admin** |
+| `GET`·`DELETE /api/users/login-history`, `GET`·`PUT /api/users/security-policy` | Manager 이상 | **Admin** |
+| `PUT /api/config/system`, `PUT /api/config/modbus-server`, `POST /api/config/reset`, `POST /api/system/restart` | Manager 이상 | **Admin** |
+| `PUT /api/system/ntp`·`timezone`·`time` | 누구나 | **Admin** |
+| `POST /api/polling/start`·`stop` | 누구나 | Manager 이상 |
+| `POST /api/tfile/start`·`stop`, `DELETE /api/tfile/files/{f}` | 누구나 | Manager 이상 |
+
+- 그대로인 것: 장비·레지스터·HMI 편집, 레지스터·HMI 쓰기, `PUT /api/config/serial`, 언어(Manager 이상), 조회 API(누구나), 자기 비밀번호 변경(본인 또는 Admin).
+- **`GET /api/users`:** 누구나 부를 수 있지만 **Admin이 아니면 자기 계정 한 건만** 돌려줍니다. 지금 `hmi.js`·`settings.js`가 이 목록에서 자기 역할을 찾는 방식은 그대로 동작합니다.
+- **`GET /api/session`:** 응답에 `username`·`role`을 더했습니다. 역할 확인은 이쪽이 더 간단합니다.
+- 화면에서 할 일: 매니저·일반 사용자에게 사용자 관리, 로그인 보안 정책, 시스템 시간·NTP, 재시작, 설정 초기화, Modbus 서버 설정 버튼을 숨기거나 막아 주세요. 일반 사용자에게는 폴링 시작/정지와 트렌드 녹화·파일 삭제도 막아 주세요.
+
+### 입력 검사 (400·409·422)
+
+- **`POST /api/registers/{id}/write`:** `rawValues` 개수는 레지스터 `length`와 같아야 하고, 각 값은 0–65535 정수(Coil은 0·1)입니다. 전에는 잘라서 썼습니다(70000 → 4464, −1 → 65535). 1워드 레지스터는 표시 값이 `minValue`~`maxValue` 밖이면 422입니다. `input_register`·`discrete_input`은 400입니다.
+- **장비 `POST`·`PUT`:**
+  - 연결 방식과 프로토콜이 맞아야 합니다. TCP + RTU 같은 조합은 전에는 저장됐고 폴링을 시작하면 **swr가 죽었습니다.**
+  - `connType`, `ipAddress`·`tcpPort`, `slaveId`, `timeoutMs`, `intervalMs`, `retryCount`의 범위를 검사합니다(명세 §4 표).
+  - 중복 `deviceCode`는 500이 아니라 409입니다.
+- **레지스터 `POST`·`PUT`:** `length` 1–4, `localAddress` 0–65535, `scale` ≠ 0, 수동 `unifiedAddress` 5000–**65534**.
+- **`PUT /api/config/serial`:** 통신 속도·데이터 비트·정지 비트·패리티 값을 검사합니다.
+- **`PUT /api/config/system`:** `ntpServer`는 호스트 이름이나 IP만 받습니다. 전에는 줄바꿈을 넣으면 `/etc/ntp.conf`에 설정 줄을 끼워 넣을 수 있었습니다. `hostname`은 1–63자입니다.
+
+### 복원 (`POST /api/maintenance/restore/apply`)
+
+- **`devices`와 `registers`는 같은 값이어야 합니다.** 전에는 `devices`만 고르면 레지스터가 모두 지워졌습니다. 이제 400이고 아무것도 바꾸지 않습니다. 복원 화면의 두 체크박스를 "장비·레지스터" 하나로 묶어 주세요.
+- 고른 항목의 파일이 없거나 깨져 있으면 400이고 아무것도 바꾸지 않습니다. 전에는 빈 목록으로 복원해 장비를 지운 채 200을 돌려줬습니다.
+- 설정의 잘못된 부분은 지금 값을 유지하고 경고 로그를 남깁니다. 설정 저장에 실패하면 500입니다.
+
+### 통신 (API 모양은 같고 값이 바뀔 수 있음)
+
+- **`input_register`는 FC04, `discrete_input`은 FC02로 읽습니다.** 전에는 FC03·FC01로 읽어 holding·coil 영역 값이 나왔습니다.
+  - 장치의 SPR(보조룸 온도제어기) input register 9개가 해당합니다.
+  - 예: FW_REV 16 → 0, VALVE_POS 150 → 65476.
+  - 이 레지스터를 쓰는 HMI 화면·트렌드도 값이 달라집니다.
+- **Modbus TCP·PCLink SUM:** 늦게 도착한 응답이 다음 요청의 값으로 들어갈 수 있던 문제를 고쳤습니다. Transaction ID와 국번을 확인하고, 타임아웃이 나면 연결을 새로 엽니다.
+- **상위 Modbus TCP 서버:** coil 쓰기가 이제 장비에 전달됩니다(전에는 항상 실패하면서 마스터에는 성공 응답). 쓸 수 없는 레지스터(input, 2워드 이상, coil에 0·1 아닌 값)는 예외 0x04입니다.
+
+### 그 밖
+
+- `config.json`은 임시 파일에 쓴 뒤 바꿔치기합니다. 전원이 꺼져도 잘린 파일이 남지 않습니다.
+- 시작할 때 설정 파일을 읽을 수 없으면 `config.json.unreadable`로 옮기고 공장 기본값으로 시작합니다(시스템 로그 ERROR).
+
+---
+
 ## 2026-11-25 (2차) — HMI 설정 태그(`kind: "param"`) (단계 C-1)
 
 `docs/backend-hmi-param-tags-request.md` / `-response.md` 반영. 명세 §14 "데이터 모델 — param 태그".

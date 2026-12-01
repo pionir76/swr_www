@@ -1,6 +1,6 @@
 # SmartRoute REST API 명세
 
-> 최종 수정: 2026-11-20 (실시간·대시보드 원본값만(`scaledValue`·`outOfRange` 폐지), HMI 내보내기·불러오기, HMI `pollMs`)  
+> 최종 수정: 2026-12-01 (제품 마무리 1단계·2단계 — 변경 내용은 `api-changelog.md`)  
 > Base URL: `http://<device-ip>:8080`  
 > 응답 형식: `application/json` (바이너리 응답 제외)
 
@@ -90,8 +90,10 @@
 
 **Response 200**
 ```json
-{ "valid": true }
+{ "valid": true, "username": "admin", "role": "admin" }
 ```
+
+> `role`: `"admin"` | `"manager"` | `"user"` — 화면에서 보일 기능을 정할 때 쓰세요(2026-12-01 추가).
 
 > 다른 인증 요청과 마찬가지로 토큰의 마지막 사용 시각을 갱신합니다. 만료되었거나 무효화된 토큰이면 **401**입니다.
 
@@ -154,7 +156,7 @@
 ---
 
 ### POST /api/polling/start
-권한: `Any`
+권한: `ManagerOrAbove`
 
 **Response 200**
 ```json
@@ -168,7 +170,7 @@
 ---
 
 ### POST /api/polling/stop
-권한: `Any`
+권한: `ManagerOrAbove`
 
 **Response 200**
 ```json
@@ -271,6 +273,21 @@
 > `pollMode` 생략 시 `"auto"`. `"manual"` 선택 시 `intervalMs` 사용.  
 > `enabled` 생략 시 `true`
 
+**검사 (400, POST·PUT 공통, 2026-12-01):**
+
+| 필드 | 규칙 |
+|---|---|
+| `name` | 비어 있으면 안 됨 |
+| `connType` | `"serial"` 또는 `"tcp"` |
+| `protocol` | 연결 방식과 맞아야 함: `serial` → `modbus_rtu`·`modbus_ascii`·`pclink`, `tcp` → `modbus_tcp`·`pclink_sum` |
+| `ipAddress`·`tcpPort` | `tcp`일 때만 검사. IPv4 주소, 포트 1–65535 |
+| `slaveId` | Modbus RTU·ASCII 1–247, Modbus TCP 0–255, PCLink 0–99 |
+| `timeoutMs` | 100–60000 |
+| `intervalMs` | 100–3600000 |
+| `retryCount` | 0–10 |
+
+**에러** 409: `deviceCode` 중복 `{ "error": "deviceCode already in use" }`
+
 **Response 201**
 ```json
 { "name": "PLC-1", "pollMode": "auto" }
@@ -301,7 +318,7 @@
 { "ok": true, "pollMode": "manual", "warning": "설정 주기(500ms)가 실측 소요시간(800ms)보다 짧습니다" }
 ```
 
-**에러** 404: 장비 없음
+**에러** 400: 검사 실패(POST와 같은 규칙, 바꾼 뒤의 값 기준) | 404: 장비 없음 | 409: `deviceCode` 중복
 
 ---
 
@@ -371,7 +388,8 @@
 ```
 
 > 필수: `tagName`, `type`  
-> `unifiedAddress` 생략 시 자동 할당 (0–4999). 수동 지정 시 `>= 5000` 이어야 함.
+> `unifiedAddress` 생략 시 자동 할당 (0–4999). 수동 지정 시 **5000–65534**(Modbus TCP 서버가 응답할 수 있는 마지막 주소가 65534).  
+> 검사 (400, POST·PUT 공통): `length` 1–4, `localAddress` 0–65535, `scale`은 0이 아닌 수. PUT에서는 지금 주소와 다른 `unifiedAddress`를 줄 때만 범위를 봅니다.
 
 **Response 201**
 ```json
@@ -400,7 +418,7 @@
 ```
 
 **Response 200** (body 없음)  
-**에러** 404: 레지스터 없음 | 409: `unifiedAddress` 중복
+**에러** 400: 검사 실패(POST와 같은 규칙) | 404: 레지스터 없음 | 409: `unifiedAddress` 중복
 
 ---
 
@@ -431,16 +449,19 @@
 { "rawValues": [1234] }
 ```
 
-> `rawValues`: `quint16` 배열. Coil 타입은 0/1만 유효.  
-> 쓰기는 큐에 등록 후 다음 폴링 사이클에서 실행됩니다.
+> `rawValues`: 레지스터 `length`와 **같은 개수**의 정수 배열. 각 값 0–65535, Coil은 0 또는 1. 개수가 다르거나, 정수가 아니거나, 범위 밖이면 **400**(값을 자르거나 반올림하지 않습니다).  
+> 1워드 레지스터는 표시 값(`scale`·`isSigned` 적용)이 레지스터 `minValue`~`maxValue` 밖이면 **422** `{ "error", "min", "max", "value" }`(HMI 쓰기와 같은 모양).  
+> `input_register`·`discrete_input`은 Modbus로 쓸 수 없어 `readOnly`처럼 **400**입니다.  
+> 쓰기는 큐에 등록 후 다음 폴링 사이클에서 실행됩니다. 폴링이 멈춰 있으면 **409** `{ "error": "polling stopped" }`입니다(멈춘 동안 쌓였다가 나중에 한꺼번에 나가지 않도록, 2026-12-01).  
+> 실패하면 장비의 `retryCount`만큼 다음 주기에 다시 시도하고, 그래도 안 되면 버리고 시스템 로그 WARN `Write failed: <장비> <태그> (address N): <원인>`을 남깁니다. 쓰기는 들어온 순서대로 나가며, 같은 레지스터에 나중 값이 있으면 실패한 앞 값은 버립니다.
 
 **Response 202**
 ```json
 { "ok": true }
 ```
 
-**에러** 400: readOnly 레지스터 | 404: 레지스터 없음  
-**에러** 409: 장비 비활성 `{ "error": "device disabled", "deviceId": 1 }`
+**에러** 400: readOnly·input 레지스터, `rawValues` 오류 | 404: 레지스터 없음 | 422: 범위 밖  
+**에러** 409: 장비 비활성 `{ "error": "device disabled", "deviceId": 1 }` 또는 폴링 정지 `{ "error": "polling stopped" }`
 
 ---
 
@@ -529,7 +550,7 @@
 ## 7. 사용자 관리
 
 ### GET /api/users
-권한: `Any`
+권한: `Any` — **Admin이 아니면 자기 계정 한 건만** 돌려줍니다(2026-12-01)
 
 **Response 200**
 ```json
@@ -556,7 +577,7 @@
 ---
 
 ### POST /api/users
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Request Body**
 ```json
@@ -582,7 +603,7 @@
 ---
 
 ### PUT /api/users/{username}
-권한: `ManagerOrAbove` | id=0(admin) 수정 불가(403)
+권한: `AdminOnly` | id=0(admin) 수정 불가(403)
 
 **Request Body** (변경할 필드만 포함)
 ```json
@@ -606,7 +627,7 @@
 ---
 
 ### DELETE /api/users/{username}
-권한: `ManagerOrAbove` | id=0(admin) 삭제 불가(403)
+권한: `AdminOnly` | id=0(admin) 삭제 불가(403)
 
 **Response 200** (body 없음)  
 **에러** 404: 사용자 없음
@@ -653,7 +674,7 @@
 ---
 
 ### PUT /api/users/{username}/status
-권한: `ManagerOrAbove` | id=0(admin) 변경 불가(403)
+권한: `AdminOnly` | id=0(admin) 변경 불가(403)
 
 **Request Body**
 ```json
@@ -672,7 +693,7 @@
 ---
 
 ### GET /api/users/login-history
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Query Parameters** (선택)
 
@@ -699,12 +720,13 @@
 ```
 
 > `action`: `"login"` | `"logout"`  
-> `result`: `"success"` | `"invalid_password"` | `"account_disabled"` | `"account_locked"`
+> `result`: `"success"` | `"invalid_password"` | `"account_disabled"` | `"account_locked"`  
+> 최근 **5,000건**만 보관합니다. 넘으면 오래된 것부터 지웁니다(2026-12-01). 공장 초기화하면 모두 지워집니다.
 
 ---
 
 ### DELETE /api/users/login-history
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Query Parameters** (선택)
 
@@ -717,7 +739,7 @@
 ---
 
 ### GET /api/users/security-policy
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Response 200**
 ```json
@@ -732,7 +754,7 @@
 ---
 
 ### PUT /api/users/security-policy
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Request Body** (변경할 필드만 포함)
 ```json
@@ -823,7 +845,7 @@
 ---
 
 ### POST /api/config/reset
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 설정 파일을 출고 기본값으로 초기화합니다. DB(장비/레지스터/사용자)는 변경하지 않습니다.
 
@@ -864,7 +886,8 @@
 }
 ```
 
-> `parity`: `"none"` | `"even"` | `"odd"`
+> `parity`: `"none"` | `"even"` | `"odd"`  
+> 검사 (400): `baudRate` 1200·2400·4800·9600·19200·38400·57600·115200, `dataBits` 7·8, `stopBits` 1·2, `parity` 위 셋. 숫자 필드에 글자를 보내도 400.
 
 **Response 200**
 ```json
@@ -874,7 +897,7 @@
 ---
 
 ### PUT /api/config/system
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Request Body** (변경할 필드만 포함)
 ```json
@@ -884,6 +907,9 @@
 }
 ```
 
+> 검사 (400, 보낸 필드만): `ntpServer`는 호스트 이름(영문·숫자·`-`·`.`) 또는 IP 주소. 빈 값·공백·줄바꿈은 안 됩니다(장치의 `/etc/ntp.conf`에 그대로 들어가는 값). `hostname`은 1–63자, 제어 문자 불가.  
+> `hostname`은 **표시용 이름**입니다. 장치 OS의 호스트 이름에는 적용되지 않습니다(백업 정보·화면 표시에만 쓰임).
+
 **Response 200**
 ```json
 { "restartRequired": true }
@@ -892,7 +918,7 @@
 ---
 
 ### PUT /api/config/modbus-server
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 **Request Body** (변경할 필드만 포함)
 ```json
@@ -913,9 +939,14 @@
 **상위 Modbus 서버 동작** (Holding Register 영역, 주소 = 레지스터 `unifiedAddress`)
 - 읽기(FC03): 레지스터의 현재 raw 값
 - 쓰기(FC06/FC16): 쓴 값을 해당 장비로 전달. 같은 값을 반복해서 써도 매번 전달
-- 읽기 전용 레지스터 또는 비활성 장비의 레지스터에 쓰기: Modbus 예외 **0x04**(Server Device Failure)로 거부. 다중 쓰기(FC16)에 하나라도 포함되면 요청 전체를 거부하며 아무 값도 쓰지 않음
+- Coil 레지스터: 0 또는 1을 쓰면 장비의 coil로 전달(2026-12-01 수정 — 전에는 항상 실패했음)
+- 폴링이 멈춰 있을 때 쓰기: 예외 **0x04**(전달할 수 없음)
+- 쓸 수 없는 레지스터에 쓰기: Modbus 예외 **0x04**(Server Device Failure)로 거부. 다중 쓰기(FC16)에 하나라도 포함되면 요청 전체를 거부하며 아무 값도 쓰지 않음
+  - 읽기 전용, 비활성 장비, `input_register`·`discrete_input`, `length` 2 이상(한 주소에는 첫 워드만 있음), Coil에 0·1이 아닌 값
 - 비활성 장비의 레지스터 읽기: 값이 없으므로 0
+- 주소 범위는 **0–65534 전체**입니다(2026-12-01). 레지스터가 없는 주소는 읽으면 0입니다. 전에는 부팅 때 가장 큰 `unifiedAddress`까지만 열려 그 너머는 예외 0x02였고, 부팅 뒤 추가한 레지스터는 재시작해야 읽혔습니다. 지금은 추가·변경·삭제가 바로 반영됩니다.
 - 레지스터가 매핑되지 않은 주소에 쓰기: 무시(정상 응답)
+- 통신이 끊긴 레지스터도 마지막으로 읽은 값을 그대로 냅니다. Modbus에는 값의 품질을 알릴 방법이 없습니다.
 
 ---
 
@@ -1065,7 +1096,7 @@
 ---
 
 ### POST /api/system/restart
-권한: `ManagerOrAbove`
+권한: `AdminOnly`
 
 300ms 후 프로세스를 종료합니다. systemd `Restart=always` 설정으로 자동 재시작됩니다.
 
@@ -1095,7 +1126,7 @@
 ---
 
 ### PUT /api/system/ntp
-권한: `Any`
+권한: `AdminOnly`
 
 **Request Body**
 ```json
@@ -1114,7 +1145,7 @@
 ---
 
 ### PUT /api/system/timezone
-권한: `Any`
+권한: `AdminOnly`
 
 NTP 활성 여부와 무관하게 적용됩니다.  
 ⚠️ 타임존 변경 후 기존 .tnd 파일의 STIME 기반 타임스탬프 계산이 어긋날 수 있습니다.
@@ -1137,7 +1168,7 @@ NTP 활성 여부와 무관하게 적용됩니다.
 ---
 
 ### PUT /api/system/time
-권한: `Any`  
+권한: `AdminOnly`  
 ⚠️ NTP가 활성화된 상태에서는 **409** 반환. 먼저 `PUT /api/system/ntp { "enabled": false }` 를 호출해야 합니다.
 
 **Request Body**
@@ -1246,7 +1277,7 @@ NTP 활성 여부와 무관하게 적용됩니다.
 ## 13. 트렌드 파일 (레코딩)
 
 ### POST /api/tfile/start
-권한: `Any`
+권한: `ManagerOrAbove`
 
 현재 트렌드 설정(`GET /api/trend/config`)을 기반으로 새 `.tnd` 파일 레코딩을 시작합니다.
 
@@ -1258,16 +1289,23 @@ NTP 활성 여부와 무관하게 적용됩니다.
 **에러**  
 - 400: 트렌드 채널 미설정  
 - 409: 이미 녹화 중
+- 500 `{ "error": "Storage is full" }`: 오래된 파일을 지워도 남은 공간이 5% 미만(2026-12-01)
+
+> **녹화 유지(2026-12-01):** 녹화 중에 장치가 재시작(전원·재부팅·`/api/system/restart`)하면 다시 켜질 때 **새 파일로 녹화를 이어 갑니다**(시스템 로그 `Trend recording resumed after restart: <파일>`). `POST /api/tfile/stop`으로 멈춘 경우와 아래처럼 스스로 멈춘 경우에는 이어 가지 않습니다.
+>
+> **저장 공간(2026-12-01):** 녹화 중 1분마다 남은 공간을 봅니다. 10% 미만이면 **가장 오래된 `.tnd` 파일부터 지웁니다**(녹화 중인 파일 제외, 시스템 로그 WARN `Trend file deleted to free storage: <파일> (<크기> bytes)`). 지울 파일이 없는데 5% 미만이면 녹화를 멈춥니다(ERROR `TrendFileRecorder: storage is full, recording stopped.`). 파일이 4GB를 넘거나 쓰기 오류가 나도 멈춥니다. 이렇게 멈추면 `GET /api/tfile/status`의 `recording`이 `false`가 됩니다.
 
 ---
 
 ### POST /api/tfile/stop
-권한: `Any`
+권한: `ManagerOrAbove`
 
 **Response 200**
 ```json
 { "ok": true }
 ```
+
+> 재시작 뒤에도 녹화하지 않습니다(위 "녹화 유지" 참고).
 
 ---
 
@@ -1316,7 +1354,7 @@ NTP 활성 여부와 무관하게 적용됩니다.
 ---
 
 ### DELETE /api/tfile/files/{filename}
-권한: `Any`
+권한: `ManagerOrAbove`
 
 **에러**  
 - 400: 잘못된 파일명 (경로 포함, `..` 포함)  
@@ -1365,6 +1403,15 @@ Content-Type: `application/octet-stream`
 
 Content-Type: `application/octet-stream`  
 **Response**: 레코드 배열 (헤더 없음), 각 레코드 = 16 × uint16 = 32 bytes
+
+> **값 없음 표시(2026-12-01, 헤더 `REV`=1인 파일):** 기록하는 순간 그 채널 레지스터의 값이 없으면(통신 끊김으로 품질 `bad`, 장비 비활성, 폴링 정지, 없는 레지스터) 아래 값을 씁니다. 채널 정보의 `isSigned`로 고릅니다.
+>
+> | 채널 | 값 없음 |
+> |---|---|
+> | unsigned (`isSigned`=0) | `0xFFFF` (65535) |
+> | signed (`isSigned`=1) | `0x8000` (−32768) |
+>
+> 그래프에서는 이 값을 끊긴 구간으로 그려 주세요. `/api/tfile/latest`도 같습니다. 메인 헤더 5번째 바이트(`REV`, offset 4)가 0인 예전 파일은 값이 없을 때 0을 썼으므로 실제 0과 구별할 수 없습니다.
 
 ---
 
@@ -1695,8 +1742,8 @@ Content-Type: `application/octet-stream`
 **응답** 200(설정 태그): `{ "ok": true, "tag": "ALARM_TEMP", "value": 85.5 }` — 저장된 값(반올림 뒤)  
 **에러** 400: `tag` 없음 / register 태그에 `raw` 없음·`value`를 보냄(예전 `v`만 보내도 400) / 설정 태그에 `value` 없음·`raw`를 보냄 / `raw`가 정수가 아니거나 범위 밖(coil은 0/1 밖)  
 **에러** 404: 태그 없음  
-**에러** 405: `access: "r"` 태그 쓰기 시도 / **계산 태그** 쓰기 시도  
-**에러** 409: 소스 레지스터의 장비가 비활성 `{ "error": "device disabled", "deviceId": 1 }`  
+**에러** 405: `access: "r"` 태그 쓰기 시도(레지스터가 `input_register`·`discrete_input`이면 태그 `access`와 상관없이 `"r"`) / **계산 태그** 쓰기 시도  
+**에러** 409: 소스 레지스터의 장비가 비활성 `{ "error": "device disabled", "deviceId": 1 }` / 폴링 정지 `{ "error": "polling stopped" }`(register 태그만, 설정 태그는 해당 없음)  
 **에러** 422: 소스 레지스터 없음 / 2워드 이상 레지스터 / **표시 값이 허용 범위 밖** / 설정 태그 값의 타입이 틀림·글자 64자 초과·**범위 밖**(같은 모양, `value`는 반올림 뒤 값)
 ```json
 { "error": "value 17 is outside the allowed range of HMI tag 'PID_INH'", "min": 0, "max": 16, "value": 17 }
@@ -1958,6 +2005,8 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 **Response**: 설정 백업 ZIP 파일 (binary)
 
 > 포함 내용: 장비, 레지스터, 사용자, 시스템 설정 (config.json), HMI 프로젝트·화면·태그 (hmi.json)  
+> 2026-12-01부터 `devices.json`에 장비 `polling.pollMode`, `config.json`에 트렌드 설정(`trend`: `sampleIntervalSec`, `channels`)이 들어갑니다. 트렌드 채널은 `unifiedAddress`(`regId`)로 레지스터를 가리키므로 장비 복원 뒤에도 맞습니다. `language`·`hmi.maxScreens`와 녹화 중 여부는 넣지 않습니다.  
+> 사용자의 `passwordHash`는 2026-12-01부터 솔트를 넣은 해시(`pbkdf2-sha256$…`)입니다. 사용자가 로그인할 때 예전 형식에서 바뀝니다. 두 형식 모두 복원할 수 있습니다.  
 > 이더넷 포트 주소는 OS 이미지가 고정하므로 백업에 넣지 않습니다(2026-11-13부터). 예전 백업의 `config.json`에 있는 `network`는 복원할 때 무시합니다.
 >
 > `hmi.json`의 태그는 `registerId` 대신 `unifiedAddress`로 레지스터를 가리킵니다. 레지스터 id는 복원 시 새로 부여되므로, 복원 시 `unifiedAddress`로 현재 레지스터를 다시 찾아 연결합니다.
@@ -2019,7 +2068,13 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 
 > `network` 옵션은 폐지되었습니다(2026-11-13). 보내도 무시합니다. 포트 주소는 OS 이미지가 고정합니다.  
 > `hmi` 기본값 `true`. HMI 복원은 병합이 아닌 **전체 교체** (기존 프로젝트·화면·태그 삭제 후 백업 내용으로 대체). 현재 장치에 해당 `unifiedAddress` 레지스터가 없는 태그는 건너뜁니다.  
-> `devices: true` + `hmi: false`이면 HMI 프로젝트·화면은 그대로 두고, **기존 HMI 태그는 `unifiedAddress`로 새로 만들어진 레지스터에 다시 연결**합니다. 백업에 없는 레지스터를 가리키던 태그는 삭제되며, 삭제된 태그 id는 시스템 로그(warning)에 기록됩니다.
+> `devices: true` + `hmi: false`이면 HMI 프로젝트·화면은 그대로 두고, **기존 HMI 태그는 `unifiedAddress`로 새로 만들어진 레지스터에 다시 연결**합니다. 백업에 없는 레지스터를 가리키던 태그는 삭제되며, 삭제된 태그 id는 시스템 로그(warning)에 기록됩니다.  
+> **`devices`와 `registers`는 같은 값이어야 합니다**(2026-12-01). 장비를 복원하면 그 장비의 레지스터도 함께 바뀌기 때문입니다. 다르면 **400** `"devices and registers must be restored together"`이고 아무것도 바꾸지 않습니다. 백업에 레지스터가 없으면(미리보기 `registers.available: false`) `registers` 값은 보지 않습니다. 화면에서는 두 항목을 하나("장비·레지스터")로 묶어 주세요.  
+> 고른 항목의 파일이 백업에 없거나 읽을 수 없으면 **400**이고 아무것도 바꾸지 않습니다. `restoreId`가 없거나 만료돼도 400입니다.  
+> `config`의 각 부분(system·serial·modbus_server·login_security·trend)은 설정 API와 같은 검사를 거칩니다. `trend`는 2026-12-01 이후 백업에만 있고, 없으면 지금 트렌드 설정을 유지합니다. 통과하지 못한 부분은 지금 값을 유지하고 시스템 로그(warning)에 남깁니다.  
+> 설정 파일 저장에 실패하면 500 `{ "error", "restartRequired" }`입니다(그 앞의 DB 복원은 이미 적용됨).  
+> **`users` 복원은 추가만 합니다:** 이 장치에 **없는** 사용자만 백업 내용(비밀번호·역할·상태 포함)으로 만듭니다. 이미 있는 사용자는 비밀번호·역할·상태를 바꾸지 않고, 백업에 없는 사용자도 지우지 않습니다. `admin`은 백업에 넣지도, 복원하지도 않습니다. 이미 있는 계정을 백업 시점으로 되돌리려면 그 사용자를 먼저 지운 뒤 복원하세요.  
+> 장비·레지스터 복원은 **재시작 뒤에** 반영됩니다. 재시작 전 `GET /api/devices`는 복원 전 목록을 보여 줍니다.
 
 **Response 200**
 ```json
@@ -2032,6 +2087,12 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 권한: `AdminOnly` | 폴링 중 409
 
 DB(장비/레지스터/사용자/HMI 프로젝트·화면·태그) 전체 삭제, 설정 파일 초기화, 로그 전체 삭제, admin 비밀번호 초기화를 수행합니다.
+
+2026-12-01부터:
+- **로그인 이력**도 지웁니다.
+- 설정 파일을 먼저 바꾸고 DB를 지웁니다. DB 단계가 실패하면 설정 파일을 원래대로 되돌리고 500을 돌려줍니다(반쯤 초기화된 상태로 남지 않음).
+- **트렌드 녹화를 멈추고**, 재시작 뒤에도 이어 가지 않습니다. 트렌드 채널 설정은 비워지고, `.tnd` 파일은 남겨 둡니다.
+- 요청한 세션을 **뺀 나머지 세션을 모두 끊습니다**(다른 브라우저·사용자는 다음 요청에서 401). 요청한 세션으로 이어서 `POST /api/system/restart`를 부를 수 있습니다.
 
 **Response 200**
 ```json
