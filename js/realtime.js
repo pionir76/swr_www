@@ -96,6 +96,8 @@
     discrete_input:   'Discrete Input',
   };
   const isCoilReg = (r) => r.sourceType === 'coil' || r.sourceType === 'coil_status';
+  // 이 화면에서 쓸 수 있는가 — 2워드 이상 레지스터는 쓰기 API가 받지 않는다
+  const isMultiWord = (r) => !isCoilReg(r) && (r.length ?? r.rawWords?.length ?? 1) > 1;
 
   const fmtValue   = (v, reg) => RegFmt.value(v, reg);
   // 값은 원본(rawWord)에서 프론트가 계산한다 — 서버 scaledValue/outOfRange를 쓰지 않음(원본 데이터 원칙)
@@ -303,7 +305,7 @@
       const devName  = deviceMap[r.deviceId] ?? `#${r.deviceId}`;
       const qClass   = QUALITY_CLASS[r.quality] ?? 'q-bad';
       const modeText = r.readOnly ? 'READ ONLY' : 'READ WRITE';
-      const modeCls  = r.readOnly ? 'readonly' : 'readwrite';
+      const modeCls  = r.readOnly ? 'readonly' : (isMultiWord(r) ? 'readwrite nowrite' : 'readwrite');
 
       // 숫자값(스케일 적용) + 원본 워드 16진값 — 모든 레지스터 같은 형식
       const hx = RegFmt.regHex(r);
@@ -342,7 +344,7 @@
         showDetail(r);
       });
 
-      if (!r.readOnly && Session.can('manager')) {   // 쓰기는 Manager 이상
+      if (!r.readOnly && !isMultiWord(r) && Session.can('manager')) {   // 쓰기는 Manager 이상, 1워드·코일만
         tr.querySelector('.mode-badge.readwrite')?.addEventListener('click', (e) => {
           e.stopPropagation();
           openWriteModal(r);
@@ -430,7 +432,7 @@
     wmWordWrap.hidden = isCoil;
 
     if (isCoil) {
-      wmCoilSelect.value = (r.rawWord ?? 0) ? '1' : '0';
+      wmCoilSelect.value = (r.rawWords?.[0] ?? 0) ? '1' : '0';   // coil의 rawWord는 늘 0 — rawWords를 쓴다
       wmRangeHint.hidden = true;
       wmRawHint.textContent = '';
     } else {

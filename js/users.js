@@ -186,6 +186,8 @@
     selectedUsername = user.username;
     originalStatus   = (user.status ?? '').toUpperCase();
     if (detailFormMsg) detailFormMsg.hidden = true;
+    if (detailForm) detailForm.hidden = false;        // 삭제 뒤 숨겼던 폼을 다시 보여 준다
+    if (detailDeleteBtn) detailDeleteBtn.disabled = false;
 
     if (detailUsername)    detailUsername.value    = user.username;
     if (detailDisplayName) detailDisplayName.value = user.displayName ?? '';
@@ -211,38 +213,37 @@
     try {
       const enc       = encodeURIComponent(selectedUsername);
       const newStatus = (detailStatus?.value ?? '').toUpperCase();
-      const calls     = [];
 
-      // 기본 정보 (이름/권한/설명)
-      calls.push(
-        apiFetch(`/api/users/${enc}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            displayName: detailDisplayName?.value.trim() ?? '',
-            role:        (detailRole?.value ?? 'USER').toLowerCase(),
-            description: detailDescription?.value.trim() ?? '',
-          }),
-        })
-      );
-
-      // 상태 변경 (ACTIVE / DISABLED / LOCKED 모두 PUT /status로 처리)
-      if (newStatus !== originalStatus) {
-        calls.push(
-          apiFetch(`/api/users/${enc}/status`, {
+      // 기본 정보(이름/권한/설명)를 먼저 저장하고, 성공하면 상태를 바꾼다 —
+      // 한쪽만 저장되는 일이 없게 차례로 보낸다.
+      let failed = null, infoSaved = false;
+      const infoRes = await apiFetch(`/api/users/${enc}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: detailDisplayName?.value.trim() ?? '',
+          role:        (detailRole?.value ?? 'USER').toLowerCase(),
+          description: detailDescription?.value.trim() ?? '',
+        }),
+      });
+      if (!infoRes.ok) failed = infoRes;
+      else {
+        infoSaved = true;
+        // 상태 변경 (ACTIVE / DISABLED / LOCKED 모두 PUT /status로 처리)
+        if (newStatus !== originalStatus) {
+          const stRes = await apiFetch(`/api/users/${enc}/status`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: newStatus.toLowerCase() }),
-          })
-        );
+          });
+          if (!stRes.ok) failed = stRes;
+        }
       }
-
-      const results = await Promise.all(calls);
-      const failed  = results.find((r) => !r.ok);
 
       if (failed) {
         const data = await failed.json().catch(() => ({}));
-        showDetailMsg(data.error ?? `저장 실패 (${failed.status})`);
+        showDetailMsg((infoSaved ? '기본 정보는 저장됐지만 상태 변경 실패: ' : '') + (data.error ?? `저장 실패 (${failed.status})`));
+        if (infoSaved) await loadUsers();
       } else {
         showDetailMsg('저장되었습니다.', false);
         await loadUsers();
@@ -260,6 +261,9 @@
 
   detailResetPwBtn?.addEventListener('click', async () => {
     if (!selectedUsername) return;
+    // 초기 비밀번호: 0을 비밀번호 최소 길이만큼(최소 8자리)
+    const initPw = '0'.repeat(Math.max(8, minPwLen));
+    if (!confirm(`'${selectedUsername}' 사용자의 비밀번호를 초기 비밀번호(${initPw})로 바꿉니다.\n지금 비밀번호로는 로그인할 수 없게 됩니다. 계속하시겠습니까?`)) return;
     if (detailFormMsg) detailFormMsg.hidden = true;
     detailResetPwBtn.disabled = true;
 
@@ -269,11 +273,11 @@
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ newPassword: '00000000' }),
+          body: JSON.stringify({ newPassword: initPw }),
         }
       );
       if (res.ok) {
-        showDetailMsg('비밀번호가 초기화되었습니다.', false);
+        showDetailMsg(`비밀번호를 ${initPw}(으)로 바꿨습니다. 사용자에게 알리고, 로그인한 뒤 바꾸게 하세요.`, false);
       } else {
         const data = await res.json().catch(() => ({}));
         showDetailMsg(data.error ?? `초기화 실패 (${res.status})`);
@@ -356,7 +360,7 @@
 
     if (!username) { showFormMsg('사용자 ID를 입력하세요.'); return; }
     if (!password) { showFormMsg('비밀번호를 입력하세요.'); return; }
-    if (password.length < 8) { showFormMsg('비밀번호는 8자 이상이어야 합니다.'); return; }
+    if (password.length < minPwLen) { showFormMsg(`비밀번호는 ${minPwLen}자 이상이어야 합니다.`); return; }
 
     if (nuSubmitBtn) nuSubmitBtn.disabled = true;
     if (nuFormMsg)   nuFormMsg.hidden = true;
@@ -377,7 +381,7 @@
         await loadUsers();
       } else {
         const data = await res.json().catch(() => ({}));
-        showFormMsg(data.message ?? `오류가 발생했습니다. (${res.status})`);
+        showFormMsg(data.error ?? data.message ?? `오류가 발생했습니다. (${res.status})`);
         if (nuSubmitBtn) nuSubmitBtn.disabled = false;
       }
     } catch (err) {
@@ -391,8 +395,6 @@
     try {
       const res = await apiFetch('/api/users/login-history', { method: 'DELETE' });
 
-      console.log('Clear history response:', res);
-      
       if (res.ok) {
         await loadLoginHistory();
       } else {
@@ -423,21 +425,20 @@
     policyMsg.hidden       = false;
   }
 
-  function setSelectValue(el, value) {
-    if (!el) return;
-    const str = String(value);
-    const opt = [...el.options].find((o) => o.value === str);
-    if (opt) el.value = str;
-  }
+  let minPwLen = 8;   // 보안 정책의 비밀번호 최소 길이(사용자 추가·비밀번호 리셋에서 씀)
 
   async function loadSecurityPolicy() {
     try {
       const res = await apiFetch('/api/users/security-policy');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
-      setSelectValue(policyMaxFailed,      d.maxFailedAttempts);
-      setSelectValue(policySessionTimeout, d.sessionTimeoutMinutes);
-      setSelectValue(policyMinPwLen,       d.minPasswordLength);
+      // 선택지에 없는 값(API로 넣은 값 등)도 그대로 보여 준다 — 저장할 때 엉뚱한 값으로 덮지 않게
+      setSelectValue(policyMaxFailed,      d.maxFailedAttempts,     (v) => `${v}회`);
+      setSelectValue(policySessionTimeout, d.sessionTimeoutMinutes, (v) => `${v}분`);
+      setSelectValue(policyMinPwLen,       d.minPasswordLength,     (v) => `${v}자`);
+      if (Number(d.minPasswordLength) > 0) minPwLen = Number(d.minPasswordLength);
+      const pwInput = $('#nuPassword');
+      if (pwInput) pwInput.placeholder = `${minPwLen}자 이상`;
     } catch (err) {
       console.error('security-policy fetch error:', err);
     }
@@ -458,6 +459,7 @@
         }),
       });
       if (res.ok) {
+        minPwLen = parseInt(policyMinPwLen?.value ?? '8', 10) || 8;
         showPolicyMsg('저장되었습니다.', false);
       } else {
         const data = await res.json().catch(() => ({}));

@@ -84,7 +84,37 @@
       <!-- 사용자 메뉴 드롭다운 — .topbar의 overflow:hidden/stacking context를 완전히
            벗어나도록 .user-menu가 아닌 .workspace 바로 아래(오버레이들과 같은 레벨)에 둔다. -->
       <div class="user-dropdown" id="userDropdown" hidden>
+        <button class="dropdown-item" id="changePwBtn" type="button">비밀번호 변경</button>
         <button class="dropdown-item logout-item" id="logoutBtn" type="button" data-i18n="common.logout">⎋ 로그아웃</button>
+      </div>
+
+      <!-- 본인 비밀번호 변경 -->
+      <div class="modal-backdrop" id="changePwModal" hidden>
+        <div class="modal-card" style="max-width: 420px;">
+          <div class="modal-head">
+            <h2>비밀번호 변경</h2>
+            <button class="modal-close" type="button" id="cpCloseBtn">×</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-field full">
+              <label>현재 비밀번호</label>
+              <input class="input" id="cpCurrent" type="password" autocomplete="current-password" />
+            </div>
+            <div class="form-field full">
+              <label>새 비밀번호</label>
+              <input class="input" id="cpNew" type="password" autocomplete="new-password" />
+            </div>
+            <div class="form-field full">
+              <label>새 비밀번호 확인</label>
+              <input class="input" id="cpConfirm" type="password" autocomplete="new-password" />
+            </div>
+          </div>
+          <p class="form-error" id="cpMsg" style="margin-top: 12px;" hidden></p>
+          <div class="modal-actions">
+            <button class="btn ghost" type="button" id="cpCancelBtn">취소</button>
+            <button class="btn primary" type="button" id="cpSubmitBtn">변경</button>
+          </div>
+        </div>
       </div>
 
       <!-- Full-screen busy overlay (polling start/stop) -->

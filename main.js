@@ -183,6 +183,56 @@ userBtn.addEventListener("click", (e) => {
 
 logoutBtn.addEventListener("click", () => Auth.logout());
 
+// ── 본인 비밀번호 변경 (PUT /api/users/{본인}/password) ────────────────────────
+(() => {
+  const modal = $("#changePwModal");
+  const cur = $("#cpCurrent"), nw = $("#cpNew"), cf = $("#cpConfirm");
+  const msg = $("#cpMsg"), submit = $("#cpSubmitBtn");
+  const show = (text, ok = false) => { msg.textContent = text; msg.style.color = ok ? "#4cd96b" : ""; msg.hidden = false; };
+  const close = () => { modal.hidden = true; };
+  const ERR = {   // 서버 문구 → 화면 문구
+    "Current password is incorrect": "현재 비밀번호가 맞지 않습니다.",
+  };
+
+  $("#changePwBtn").addEventListener("click", () => {
+    userDropdown.hidden = true;
+    cur.value = nw.value = cf.value = "";
+    msg.hidden = true;
+    submit.disabled = false;
+    modal.hidden = false;
+    cur.focus();
+  });
+  $("#cpCloseBtn").addEventListener("click", close);
+  $("#cpCancelBtn").addEventListener("click", close);
+
+  async function change() {
+    if (!cur.value || !nw.value) { show("현재 비밀번호와 새 비밀번호를 입력하세요."); return; }
+    if (nw.value !== cf.value)   { show("새 비밀번호와 확인 칸이 서로 다릅니다."); return; }
+    if (nw.value === cur.value)  { show("새 비밀번호가 현재 비밀번호와 같습니다."); return; }
+    submit.disabled = true;
+    try {
+      const res = await apiFetch(`/api/users/${encodeURIComponent(getUsername())}/password`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: cur.value, newPassword: nw.value }),
+      });
+      if (res.ok) {
+        show("비밀번호를 바꿨습니다.", true);
+        setTimeout(close, 1200);
+        return;
+      }
+      const d = await res.json().catch(() => ({}));
+      const m = /at least (\d+)/i.exec(d.error ?? "");
+      show(ERR[d.error] ?? (m ? `비밀번호는 ${m[1]}자 이상이어야 합니다.` : (d.error ?? `변경 실패 (${res.status})`)));
+    } catch {
+      show("서버에 연결할 수 없습니다.");
+    }
+    submit.disabled = false;
+  }
+  submit.addEventListener("click", change);
+  [cur, nw, cf].forEach((el) => el.addEventListener("keydown", (e) => { if (e.key === "Enter") change(); }));
+})();
+
 document.addEventListener("click", (e) => {
   // userDropdown은 이제 #userMenu 밖(.workspace 직속)에 있으므로 둘 다 확인해야 한다.
   if (!$("#userMenu").contains(e.target) && !userDropdown.contains(e.target)) {

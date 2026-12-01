@@ -369,6 +369,12 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
+/* 2워드 이상 레지스터는 이 화면에서 쓸 수 없다 */
+.mode-badge.readwrite.nowrite {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
 /* 쓰기 권한(Manager 이상)이 없으면 눌리지 않는다 */
 body:not([data-role="admin"]):not([data-role="manager"]) .mode-badge.readwrite {
   pointer-events: none;

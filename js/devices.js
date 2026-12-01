@@ -399,6 +399,26 @@
     selectDevice(Number(row.dataset.id));
   });
 
+  // ── 입력 검사 ───────────────────────────────────────────────────────────
+  // 범위는 서버 검사(referencs/api-spec.md POST /api/devices)와 같다. 잘못된 값이 조용히
+  // 기본값으로 바뀌어 저장되지 않게, 보내기 전에 막고 무엇이 틀렸는지 알려 준다.
+  function deviceInputError({ connType, protocol, slave, ip, port, timeout, interval, retry, manual }) {
+    const int = (v) => (/^\d+$/.test(String(v ?? '').trim()) ? Number(v) : NaN);
+    const within = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    const [sLo, sHi] = protocol.startsWith('pclink') ? [0, 99] : protocol === 'modbus_tcp' ? [0, 255] : [1, 247];
+    if (!within(int(slave), sLo, sHi)) return `Slave ID는 ${sLo}~${sHi} 사이의 숫자여야 합니다.`;
+    if (connType === 'tcp') {
+      const parts = String(ip ?? '').trim().split('.');
+      if (parts.length !== 4 || !parts.every((x) => /^\d{1,3}$/.test(x) && Number(x) <= 255))
+        return 'IP 주소 형식이 올바르지 않습니다. (예: 192.168.0.10)';
+      if (!within(int(port), 1, 65535)) return 'Port는 1~65535 사이의 숫자여야 합니다.';
+    }
+    if (!within(int(timeout), 100, 60000)) return '타임아웃은 100~60000 ms 사이의 숫자여야 합니다.';
+    if (manual && !within(int(interval), 100, 3600000)) return '폴링 주기는 100~3600000 ms 사이의 숫자여야 합니다.';
+    if (!within(int(retry), 0, 10)) return '재시도 횟수는 0~10 사이의 숫자여야 합니다.';
+    return null;
+  }
+
   // ── 저장 (PUT /api/devices/:id) ─────────────────────────────────────────
 
   function buildFormBody() {
@@ -432,6 +452,12 @@
       showFormMsg("장비 코드 · 장비명 · 표시명은 필수입니다.");
       return;
     }
+    const bad = deviceInputError({
+      connType: connTypeSelect.value, protocol: protocolSelect.value, slave: dfSlave.value,
+      ip: dfIp.value, port: dfPort.value, timeout: dfTimeout.value, interval: dfInterval.value,
+      retry: dfRetry.value, manual: getPollMode(dfPollAutoToggle) === 'manual',
+    });
+    if (bad) { showFormMsg(bad); return; }
 
     hideFormMsg();
     dfSaveBtn.disabled = true;
@@ -665,6 +691,12 @@
       showNdFormMsg("장비 코드 · 장비명 · 표시명은 필수입니다.");
       return;
     }
+    const bad = deviceInputError({
+      connType: ndConnType.value, protocol: ndProtocol.value, slave: ndSlave.value,
+      ip: ndIp.value, port: ndPort.value, timeout: ndTimeout.value, interval: ndInterval.value,
+      retry: ndRetry.value, manual: getPollMode(ndPollAutoToggle) === 'manual',
+    });
+    if (bad) { showNdFormMsg(bad); return; }
 
     hideNdFormMsg();
     ndSubmitBtn.disabled = true;

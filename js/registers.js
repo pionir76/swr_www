@@ -160,8 +160,8 @@
     if (rfAddress)   rfAddress.value   = r.localAddress ?? 0;
     if (rfType)      rfType.value      = r.type ?? 'holding_register';
     if (rfLength)    rfLength.value    = String(r.length ?? 1);
-    if (rfUnit)      rfUnit.value      = r.unit ?? '';
-    if (rfScale)     rfScale.value     = String(r.scale ?? 1);
+    setSelectValue(rfUnit,  r.unit ?? '');          // 목록에 없는 단위·스케일도 그대로 유지
+    setSelectValue(rfScale, String(r.scale ?? 1));
     if (rfByteOrder) rfByteOrder.value = r.byteOrder ?? 'default';
     if (rfReadOnly)  rfReadOnly.value  = r.readOnly ? 'true' : 'false';
     if (rfSigned)    rfSigned.value    = r.isSigned ? 'true' : 'false';
@@ -258,6 +258,7 @@
     const deviceId = Number(deviceSelect.value);
     if (deviceId) {
       currentPage = 1;
+      selectedRegIds.clear();   // 선택은 화면에 보이는 줄만 — 다른 장비의 선택이 남아 [선택 삭제]에 섞이지 않게
       clearDetailPanel();
       loadRegisters(deviceId);
     }
@@ -266,6 +267,7 @@
   regPageSizeSelect?.addEventListener('change', () => {
     pageSize    = Number(regPageSizeSelect.value) || 20;
     currentPage = 1;
+    selectedRegIds.clear();
     renderPage();
   });
 
@@ -289,6 +291,7 @@
       b.disabled = disabled;
       if (!disabled) b.addEventListener('click', () => {
         currentPage = page;
+        selectedRegIds.clear();
         renderPage();
       });
       return b;
@@ -326,7 +329,7 @@
     });
   }
 
-  const onFilterChange = () => { currentPage = 1; renderPage(); };
+  const onFilterChange = () => { currentPage = 1; selectedRegIds.clear(); renderPage(); };
   regSearchInput?.addEventListener('input', onFilterChange);
   regTypeFilter?.addEventListener('change', onFilterChange);
 

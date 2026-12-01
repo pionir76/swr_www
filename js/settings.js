@@ -175,8 +175,22 @@
     const btn = $('#netSaveBtn');
     if (btn) btn.disabled = true;
     try {
-      // Modbus 서버 설정은 Admin 전용 — Manager는 RS485만 저장한다
-      await Promise.all(Session.can('admin') ? [saveSerial(), saveModbus()] : [saveSerial()]);
+      // Modbus 서버 설정은 Admin 전용 — Manager는 RS485만 저장한다.
+      // 하나씩 차례로 저장해, 어디까지 저장됐는지 알 수 있게 한다.
+      const admin = Session.can('admin');
+      if (admin) {
+        const bad = modbusInputError();
+        if (bad) { showMsg(bad, 'error'); return; }
+      }
+      let step = 'RS485 설정';
+      try {
+        await saveSerial();
+        if (admin) { step = 'Modbus 서버 설정'; await saveModbus(); }
+      } catch (err) {
+        const done = step === 'Modbus 서버 설정' ? 'RS485 설정은 저장됐지만 ' : '';
+        showMsg(`${done}${step} 저장 실패: ${err.message}`, 'error');
+        return;
+      }
       showMsg('저장되었습니다. 변경사항 적용을 위해 재시작이 필요할 수 있습니다.');
     } catch (err) {
       showMsg(`저장 실패: ${err.message}`, 'error');
@@ -202,6 +216,15 @@
       const e = await res.json().catch(() => ({}));
       throw new Error(e.error ?? `serial: HTTP ${res.status}`);
     }
+  }
+
+  // Modbus 서버 입력 검사 — 비거나 숫자가 아니면 0이 저장되던 것을 막는다
+  function modbusInputError() {
+    const num = (sel) => { const v = ($(sel)?.value ?? '').trim(); return /^\d+$/.test(v) ? Number(v) : NaN; };
+    const port = num("[data-modbus='port']"), slaveId = num("[data-modbus='slaveId']");
+    if (!(port >= 1 && port <= 65535))   return 'Modbus 서버 Port는 1~65535 사이의 숫자여야 합니다.';
+    if (!(slaveId >= 0 && slaveId <= 255)) return 'Modbus 서버 Slave ID는 0~255 사이의 숫자여야 합니다.';
+    return null;
   }
 
   // PUT /api/config/modbus-server
@@ -1519,7 +1542,7 @@
           name:     reg.displayName || reg.tagName || String(regId),
           unit:     reg.unit     ?? '',
           scale:    reg.scale    ?? 1.0,
-          isSigned: prev.isSigned ?? false,
+          isSigned: reg.isSigned ?? prev.isSigned ?? false,   // 레지스터의 부호 설정을 따른다
           minValue: prev.minValue ?? 0,
           maxValue: prev.maxValue ?? 65535,
         });

@@ -107,6 +107,20 @@ const portName = (iface) => PORT_ROLE[iface?.role]?.name ?? iface?.name ?? "—"
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+// select에 값을 넣는다. 목록에 없는 값이면 선택지를 하나 더해 그대로 보여 준다 —
+// 빈칸으로 보이다가 저장할 때 다른 값으로 바뀌는 일을 막는다(단위·스케일·보안 정책 등).
+function setSelectValue(el, value, label = (v) => v) {
+  if (!el) return;
+  const str = String(value ?? '');
+  if (![...el.options].some((o) => o.value === str)) {
+    const opt = document.createElement('option');
+    opt.value = str;
+    opt.textContent = label(str);
+    el.appendChild(opt);
+  }
+  el.value = str;
+}
+
 // ── 전역 폴링 상태 ──────────────────────────────────────────────────────────────
 // 장비/레지스터/시스템 설정 등 모든 변경 API는 폴링이 실행 중이면 거부된다.
 // 정지/시작 컨트롤은 topbar 한 곳(main.js)에서만 제공하고, 각 페이지(devices.js 등)는
