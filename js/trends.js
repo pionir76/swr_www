@@ -76,7 +76,8 @@
 
   // ── 바이너리 파싱 (공용 로직은 js/tnd-format.js의 TndFormat 참고) ─────────
   const parseTndHeader = TndFormat.parseHeader;
-  const rawToValue     = TndFormat.rawToValue;
+  // 값 없음(null) 판정에 파일 REV가 필요해 지금 파일의 것을 붙여 부른다
+  const rawToValue     = (raw, isSigned, dotpos) => TndFormat.rawToValue(raw, isSigned, dotpos, _file?.rev);
 
   // buf: ArrayBuffer of N*32 bytes. fromSec/toSec: requested range unix sec.
   // step: step sent to server (server may have bumped it silently).
@@ -213,8 +214,8 @@
 
       item.addEventListener('click', () => selectFile(f.filename));
 
-      // 삭제 버튼 (녹화 중 파일 제외)
-      if (!isRec(f.filename)) {
+      // 삭제 버튼 (녹화 중 파일 제외, Manager 이상)
+      if (!isRec(f.filename) && Session.can('manager')) {
         const delBtn = document.createElement('button');
         delBtn.className = 'tfile-file-del-btn';
         delBtn.title = '파일 삭제';
@@ -968,10 +969,11 @@
     let minV = Infinity, maxV = -Infinity;
     _chartPts.forEach((p) => {
       const v = rawToValue(p.vals[idx], ch.isSigned, ch.dotpos);
+      if (v == null) return;   // 값 없음은 최소·최대에서 뺀다
       if (v < minV) minV = v;
       if (v > maxV) maxV = v;
     });
-    const fmt = (n) => Number.isFinite(n) ? n.toFixed(ch.dotpos) : '—';
+    const fmt = (n) => (n != null && Number.isFinite(n)) ? n.toFixed(ch.dotpos) : '—';
     return `<div class="tfile-stat-values">` +
       `<span class="tfile-stat-avg">${fmt(lastVal)}<span class="tfile-stat-unit"> ${ch.unit}</span></span>` +
       `<div class="tfile-stat-minmax"><span>▲${fmt(maxV)}</span><span>▼${fmt(minV)}</span></div>` +
@@ -1151,6 +1153,7 @@
       for (const i of order) {
         const ch  = _file.channels[i];
         const v   = rawToValue(last.vals[i], ch.isSigned, ch.dotpos);
+        if (v == null) continue;   // 마지막 값이 없으면 바늘을 그리지 않는다
         const y   = Math.max(top, Math.min(bottom, yScale.getPixelForValue(v)));
         const x0  = edge + 2 + (_needleAnim.lane[i] ?? 0);   // 칸 위치(전환 중엔 미끄러지는 중)
         const col = channelColor(i);
@@ -1401,7 +1404,13 @@
           method: 'POST', body: '{}',
           headers: { 'Content-Type': 'application/json' },
         });
-        if (!res.ok) { const d = await res.json(); alert(d.error || '녹화 시작 실패'); return; }
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          alert(/storage is full/i.test(d.error ?? '')
+            ? '저장 공간이 부족해 녹화를 시작할 수 없습니다.\n시스템 설정 → 트렌드에서 기록 파일을 지운 뒤 다시 시도하세요.'
+            : (d.error || '녹화 시작 실패'));
+          return;
+        }
         const data = await res.json();
         await fetchStatus();
         await fetchFiles();

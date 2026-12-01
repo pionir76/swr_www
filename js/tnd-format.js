@@ -28,6 +28,7 @@ const TndFormat = (() => {
     if (buf.byteLength < 512) throw new Error('Header too short');
     if (u8[0] !== 0x53 || u8[1] !== 0x57) throw new Error('Invalid magic');
 
+    const rev       = u8[4];   // 1 이상: 값이 없던 순간을 0 대신 '값 없음' 표시로 기록(rawToValue 참고)
     const chCnt     = u8[5];
     const startTime = stimeToUnix(u8, 6);
     const freq      = dv.getUint16(12, true);
@@ -45,7 +46,7 @@ const TndFormat = (() => {
         unit:     decodeNullStr(u8.slice(off + 22, off + 26)),
       });
     }
-    return { chCnt, startTime, freq, channels };
+    return { rev, chCnt, startTime, freq, channels };
   }
 
   // buf: /api/tfile/sample 응답(N*32 bytes ArrayBuffer)
@@ -73,7 +74,11 @@ const TndFormat = (() => {
     return pts;
   }
 
-  function rawToValue(raw, isSigned, dotpos) {
+  // rev: 파일 헤더의 REV. 1 이상인 파일은 기록 순간 값이 없던 채널(통신 끊김, 장비 비활성,
+  // 폴링 정지, 없는 레지스터)을 unsigned 0xFFFF / signed 0x8000으로 적는다 → null을 돌려준다
+  // (그래프는 끊긴 구간, 숫자는 '—'). 예전 파일(rev 0)은 그 값이 실제 값일 수 있어 그대로 둔다.
+  function rawToValue(raw, isSigned, dotpos, rev = 0) {
+    if (rev >= 1 && raw === (isSigned ? 0x8000 : 0xFFFF)) return null;
     const v = (isSigned && raw > 32767) ? raw - 65536 : raw;
     return v / Math.pow(10, dotpos);
   }

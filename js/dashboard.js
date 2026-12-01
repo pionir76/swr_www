@@ -435,7 +435,7 @@
     const N             = visiblePoints.length;
     const SERIES        = channels.map((ch, i) => ({
       color: TndFormat.PALETTE[i % TndFormat.PALETTE.length],
-      data:  visiblePoints.map((p) => TndFormat.rawToValue(p.vals[i], ch.isSigned, ch.dotpos)),
+      data:  visiblePoints.map((p) => TndFormat.rawToValue(p.vals[i], ch.isSigned, ch.dotpos, header.rev)),   // 값 없음은 null
     }));
     const ch2 = H - pad.top  - pad.bottom;
 
@@ -507,7 +507,13 @@
     // 라인만 그리기 (영역 그라데이션 채우기 없음)
     SERIES.forEach((s) => {
       ctx.beginPath();
-      s.data.forEach((v, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(v)) : ctx.lineTo(xPos(i), yPos(v)));
+      // 값 없음(null) 구간은 선을 끊는다
+      let pen = false;
+      s.data.forEach((v, i) => {
+        if (v == null) { pen = false; return; }
+        if (pen) ctx.lineTo(xPos(i), yPos(v)); else ctx.moveTo(xPos(i), yPos(v));
+        pen = true;
+      });
       ctx.strokeStyle = s.color;
       ctx.lineWidth   = 1.6;
       ctx.lineJoin    = 'round';
