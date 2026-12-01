@@ -170,12 +170,6 @@
   background: rgba(76, 217, 107, 0.13);
 }
 
-.warning-chip {
-  color: #ffc15c;
-  border-color: rgba(255, 173, 50, 0.32);
-  background: rgba(255, 173, 50, 0.13);
-}
-
 /* ── 설정 행 (라벨 + 토글) ──────────────────────────────────────── */
 
 .setting-row {
@@ -248,15 +242,6 @@
 
 .settings-footer-notice span { color: #4da0ff; margin-right: 4px; }
 
-/* ── 준비 중 탭 플레이스홀더 ────────────────────────────────────── */
-
-.settings-wip {
-  padding: 80px 0;
-  text-align: center;
-  color: #5a6b7e;
-  font-size: 14px;
-}
-
 /* ------------------------------ */
 /* Maintenance Page - Clean Layout */
 /* ------------------------------ */
@@ -267,52 +252,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-/* Header */
-
-.maintenance-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 18px;
-  margin-bottom: 2px;
-}
-
-.maintenance-title-row h1 {
-  margin: 0;
-  color: #f4f8ff;
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-}
-
-.maintenance-title-row p {
-  margin: 8px 0 0;
-  color: #93a4ba;
-  font-size: 14px;
-}
-
-.maintenance-status-pill {
-  height: 36px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 999px;
-  color: #dfffe8;
-  font-size: 13px;
-  font-weight: 850;
-  border: 1px solid rgba(76, 217, 107, 0.26);
-  background: rgba(76, 217, 107, 0.1);
-}
-
-.maintenance-status-pill span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #4cd96b;
-  box-shadow: 0 0 14px rgba(76, 217, 107, 0.8);
 }
 
 /* Top layout — 2fr (system+disk) | 1fr (param stack) */
@@ -332,11 +271,9 @@
 
 .maintenance-right-col .maintenance-lang-card { flex: 0 0 auto; }
 .maintenance-right-col .maintenance-param-card { flex: 0 0 auto; }
-.maintenance-right-col .maintenance-firmware-card { flex: 1; }
 
 .maintenance-system-card,
-.maintenance-param-card,
-.maintenance-firmware-card {
+.maintenance-param-card {
   width: 100%;
   min-height: auto;
 }
@@ -607,101 +544,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Disk usage section */
-
-.disk-section {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-}
-
-.disk-section-title {
-  color: #aebbd0;
-  font-size: 13px;
-  font-weight: 850;
-  margin-bottom: 14px;
-}
-
-.disk-content {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 24px;
-}
-
-/* Donut chart */
-
-.disk-donut-wrap {
-  flex: 0 0 160px;
-  margin-top: 10px;
-}
-
-.disk-donut {
-  width: 160px;
-  height: 160px;
-  display: block;
-}
-
-.disk-donut-bg {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.07);
-  stroke-width: 14;
-}
-
-.disk-donut-fill {
-  fill: none;
-  stroke: url(#diskGradient);
-  stroke-width: 14;
-  stroke-linecap: round;
-  stroke-dasharray: 314;
-  stroke-dashoffset: 314;
-  transform: rotate(-90deg);
-  transform-origin: 60px 60px;
-  transition: stroke-dashoffset 0.7s ease;
-}
-
-.disk-donut-pct {
-  fill: #e8f0fb;
-  font-size: 20px;
-  font-weight: 900;
-  font-family: inherit;
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-
-/* Disk info list */
-
-.disk-info-list {
-  width: 220px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.disk-info-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.disk-info-item span {
-  color: #8fa0b7;
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.disk-info-item b {
-  color: #e2eaf5;
-  font-size: 14px;
-  font-weight: 850;
-}
-
-.disk-info-item b.disk-used {
-  color: #3e96ff;
-}
-
 .maintenance-card-header {
   display: flex;
   align-items: flex-start;
@@ -893,180 +735,17 @@
   margin-bottom: 10px;
 }
 
-/* Firmware update */
-
-.maintenance-firmware-card {
-  padding-bottom: 20px;
-}
-
-.firmware-update-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.firmware-top-row {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 14px;
-  align-items: stretch;
-}
-
-.firmware-version-box {
-  min-height: 92px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background:
-    linear-gradient(
-      135deg,
-      rgba(47, 128, 255, 0.08),
-      rgba(255, 255, 255, 0.025)
-    );
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.firmware-version-box span {
-  display: block;
-  color: #8fa0b7;
-  font-size: 13px;
-  font-weight: 800;
-  margin-bottom: 7px;
-}
-
-.firmware-version-box strong {
-  display: block;
-  color: #3e96ff;
-  font-size: 21px;
-  font-weight: 950;
-  margin-bottom: 5px;
-  letter-spacing: -0.03em;
-}
-
-.firmware-version-box small {
-  color: #8798ad;
-  font-size: 12px;
-}
-
-.firmware-file-drop {
-  min-height: 92px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border-radius: 14px;
-  border: 1px dashed rgba(148, 163, 184, 0.42);
-  background: rgba(0, 0, 0, 0.12);
-  cursor: pointer;
-  transition: 0.18s ease;
-}
-
-.firmware-file-drop:hover {
-  border-color: rgba(77, 160, 255, 0.65);
-  background: rgba(47, 128, 255, 0.06);
-}
-
-.firmware-file-drop input {
-  display: none;
-}
-
-.firmware-file-icon {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  font-size: 20px;
-  font-weight: 900;
-  background: linear-gradient(135deg, #1b69dd, #2f80ff);
-  box-shadow: 0 12px 24px rgba(47, 128, 255, 0.2);
-}
-
-.firmware-file-drop span {
-  display: block;
-  color: #dce8f8;
-  font-size: 15px;
-  font-weight: 850;
-  margin-bottom: 5px;
-}
-
-.firmware-file-drop small {
-  color: #899aaf;
-  font-size: 12px;
-}
-
-.firmware-bottom-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px;
-  gap: 14px;
-  align-items: end;
-}
-
-.firmware-progress-box {
-  min-width: 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.progress-head {
-  display: flex;
-  justify-content: space-between;
-  color: #aebbd0;
-  font-size: 13px;
-  margin-bottom: 9px;
-}
-
-.progress-head b {
-  color: #3e96ff;
-  font-weight: 900;
-}
-
-.progress-bar {
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.progress-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1b69dd, #2f80ff);
-}
-
-.firmware-start-btn {
-  height: 58px;
-  white-space: nowrap;
-}
-
 /* Bottom reboot notice */
 
 /* Responsive */
 
 @media (max-width: 1200px) {
-  .maintenance-3col-grid,
-  .firmware-top-row,
-  .firmware-bottom-row {
+  .maintenance-3col-grid {
     grid-template-columns: 1fr;
-  }
-
-  .firmware-start-btn {
-    width: 100%;
   }
 }
 
 @media (max-width: 720px) {
-  .maintenance-title-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 
   .ntp-row {
     grid-template-columns: 1fr;
@@ -1074,13 +753,6 @@
 
   .systime-fields-row {
     grid-template-columns: 1fr;
-  }
-
-  .firmware-file-drop {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    padding: 18px;
   }
 }
 

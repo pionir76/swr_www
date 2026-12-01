@@ -20,8 +20,8 @@ REMOTE_BASE = "/var/www/html"
 
 LIGHTTPD_CONF     = "/etc/lighttpd/lighttpd.conf"
 
-EXCLUDE_DIRS  = {"referencs", "webtest_for_help", "webtest", "__pycache__", "docs", ".git", ".claude"}
-EXCLUDE_FILES = {"dev-server.py", "deploy.py"}
+EXCLUDE_DIRS  = {"referencs", "__pycache__", "docs", ".git", ".claude", "node_modules"}
+EXCLUDE_FILES = {"deploy.py", ".gitignore"}
 EXCLUDE_EXTS  = {".md"}
 
 # ── 파일 수집 ────────────────────────────────────────────────────────────────

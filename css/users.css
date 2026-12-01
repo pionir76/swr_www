@@ -276,22 +276,6 @@
   border: 1px solid rgba(23, 190, 180, 0.5);
 }
 
-.mini-btn {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 7px;
-  color: #7bb8ff;
-  border: 1px solid rgba(47, 128, 255, 0.34);
-  background: rgba(47, 128, 255, 0.08);
-  font-size: 13px;
-  font-weight: 850;
-  cursor: pointer;
-}
-
-.mini-btn:hover {
-  background: rgba(47, 128, 255, 0.16);
-}
-
 /* ------------------------------ */
 /* Login History */
 /* ------------------------------ */
@@ -349,21 +333,6 @@
 .login-result.fail {
   color: #ff5d62;
   font-weight: 850;
-}
-
-.history-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 12px;
-}
-
-.history-more button {
-  border: 0;
-  background: transparent;
-  color: #4da0ff;
-  font-size: 14px;
-  font-weight: 850;
-  cursor: pointer;
 }
 
 /* ------------------------------ */

@@ -32,7 +32,6 @@
 .kpi-icon.blue   { color: var(--blue-2); background: rgba(47, 128, 255, 0.14); border: 1px solid rgba(47, 128, 255, 0.35); }
 .kpi-icon.green  { color: var(--green);  background: rgba(76, 217, 107, 0.13); border: 1px solid rgba(76, 217, 107, 0.32); }
 .kpi-icon.red    { color: var(--red);    background: rgba(255, 93, 98, 0.13);  border: 1px solid rgba(255, 93, 98, 0.32);  }
-.kpi-icon.amber  { color: var(--amber);  background: rgba(255, 173, 50, 0.13); border: 1px solid rgba(255, 173, 50, 0.32); }
 .kpi-icon.violet { color: var(--violet); background: rgba(155, 108, 255, 0.13);border: 1px solid rgba(155, 108, 255, 0.32);}
 
 .kpi-label {
@@ -105,10 +104,6 @@
   flex-direction: column;
   gap: 16px;
   min-height: 0;
-}
-
-#pollingToggleBtn {
-  width: 30%;
 }
 
 /* ── 시스템 정보 카드 그리드 ─────────────────────────────────────────────────── */
@@ -188,7 +183,6 @@
 
 .sc-badge.ok   { color: #68f184; background: rgba(76, 217, 107, 0.16); }
 .sc-badge.off  { color: #9badc5; background: rgba(255, 255, 255, 0.07); }
-.sc-badge.run  { color: #c87dff; background: rgba(155, 108, 255, 0.16); }
 .sc-badge.stop { color: #ff7b7f; background: rgba(255, 93, 98, 0.14); }
 
 .disk-bar-wrap {
@@ -443,62 +437,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-/* Status list (polling panel) */
-.status-list {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.status-list > div {
-  min-height: 39px;
-  display: grid;
-  grid-template-columns: 1.15fr 0.75fr 0.55fr;
-  align-items: center;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--border);
-}
-
-.status-list > div:last-child {
-  border-bottom: 0;
-}
-
-.status-list span {
-  color: #dce5f1;
-  font-weight: 700;
-}
-
-.status-list b {
-  color: #cbd8e8;
-  font-size: 13px;
-}
-
-.status-list em {
-  color: #ccd7e8;
-  text-align: right;
-  font-style: normal;
-  font-size: 13px;
-}
-
-/* Mini dot */
-.mini-dot {
-  display: inline-block;
-  border-radius: 50%;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-}
-
-.mini-dot.ok { background: var(--green); }
-
-/* Button row */
-.button-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 12px;
 }
 
 /* Alert log list */

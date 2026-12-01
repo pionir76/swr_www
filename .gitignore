@@ -1,0 +1,15 @@
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 편집기·OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# 개인 설정(공유 설정 .claude/settings.json은 저장소에 둔다)
+.claude/settings.local.json
+
+# 시험 도구
+node_modules/

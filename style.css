@@ -375,15 +375,6 @@ body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manage
   background: var(--red);
 }
 
-.triangle {
-  width: 0;
-  height: 0;
-  display: inline-block;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 11px solid var(--amber);
-}
-
 .page-root {
   padding: 24px 32px 36px;
 }
@@ -959,16 +950,6 @@ select option {
   background: rgba(255, 173, 50, 0.1);
   border: 1px solid rgba(255, 173, 50, 0.3);
   color: #ffc15c;
-}
-
-.banner-text {
-  flex: 1;
-  min-width: 200px;
-}
-
-.title-actions {
-  display: flex;
-  gap: 10px;
 }
 
 /* ── 목록 페이지 공용 (장비 관리 / 레지스터 관리 등에서 공통 사용) ──────────── */

@@ -440,7 +440,6 @@
       const data = await res.json();
       const registers = data.registers || [];
 
-      console.log(data);
 
       renderRegisterRows(registers);
       if (summary) summary.textContent = `총 ${registers.length}개`;

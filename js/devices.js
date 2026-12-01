@@ -827,8 +827,6 @@
   let destroyed    = false;
 
   async function scheduleRefresh() {
-    //console.log(`scheduleRefresh() called`);
-
     const ok = await loadDeviceList();
     if (destroyed) return;  // hashchange가 await 도중에 발생한 경우 타이머 등록 방지
     if (ok || !isFirstLoad) {

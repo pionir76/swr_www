@@ -121,25 +121,6 @@
   letter-spacing: -0.02em;
 }
 
-.value-blue {
-  color: #4da0ff;
-  font-weight: 850;
-}
-
-.link-button {
-  border: 0;
-  background: transparent;
-  color: #4da0ff;
-  font-size: 14px;
-  font-weight: 850;
-  cursor: pointer;
-}
-
-.link-button:hover {
-  color: #7bb8ff;
-  text-decoration: underline;
-}
-
 .badge.readonly {
   color: #7bb8ff;
   background: rgba(47, 128, 255, 0.18);
@@ -206,22 +187,6 @@
   gap: 18px;
 }
 
-.register-value-card {
-  border: 1px solid rgba(47, 128, 255, 0.42);
-  border-radius: 12px;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(47, 128, 255, 0.08),
-      rgba(255, 255, 255, 0.02)
-    );
-  padding: 14px 16px;
-}
-
-.register-value-card .meta-row {
-  min-height: 34px;
-}
-
 
 .register-detail-panel .input:disabled,
 .register-detail-panel .select:disabled {
@@ -240,13 +205,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.uid-assign-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #8ea3bf;
-  white-space: nowrap;
 }
 
 .uid-assign-select {
@@ -283,7 +241,6 @@
 }
 
 #saveRegister,
-#resetRegister,
 #deleteRegister {
   width: 138px;
 }
