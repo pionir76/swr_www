@@ -39,6 +39,9 @@ const pageMap = {
   hmi:       "hmi.html",
 };
 
+// 권한이 있어야 열 수 있는 페이지(메뉴는 index.html의 data-perm으로 숨김)
+const PAGE_PERM = { users: "admin" };
+
 // ── 장비 상태 요약 (topbar) ───────────────────────────────────────────────────
 
 async function refreshDeviceStatusSummary() {
@@ -84,7 +87,9 @@ const Auth = {
       }
       const data = await res.json();
       if (data.valid) {
+        if (data.username) setUsername(data.username);
         userLabel.textContent = getUsername() ?? "-";
+        Session.set(data.role);
         return true;
       }
     } catch {
@@ -143,6 +148,7 @@ function showBusy() { if (busyOverlay) busyOverlay.hidden = false; }
 function hideBusy() { if (busyOverlay) busyOverlay.hidden = true; }
 
 pollingPill.addEventListener("click", async () => {
+  if (!Session.can("manager")) return;   // 폴링 시작/정지는 Manager 이상
   if (PollingState.running) {
     if (!window.confirm("폴링을 정지하면 모든 장비의 데이터 수집이 중단됩니다.\n계속하시겠습니까?")) return;
   }
@@ -202,6 +208,7 @@ function getCurrentPage() {
   const hash = window.location.hash.replace("#", "").trim();
   // settings 계열 서브탭은 단일 settings 페이지 내부에서 처리
   if (hash.startsWith("settings")) return "settings";
+  if (PAGE_PERM[hash] && !Session.can(PAGE_PERM[hash])) return "dashboard";
   return pageMap[hash] ? hash : "dashboard";
 }
 
@@ -313,6 +320,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!loggedIn) {
     window.location.replace("./login.html");
     return;
+  }
+
+  if (!Session.can("manager")) {
+    pollingPill.removeAttribute("title");
+    pollingPill.style.cursor = "default";
   }
 
   PollingState.startPolling();

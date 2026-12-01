@@ -12,7 +12,7 @@
     <a class="settings-tab" href="#settings-maintenance">시스템 유지보수</a>
     <a class="settings-tab" href="#settings-trend">트렌드</a>
     <a class="settings-tab" href="#settings-hmi">HMI</a>
-    <button class="btn warning settings-restart-btn" id="netRestartBtn">↻ 시스템 재시작</button>
+    <button class="btn warning settings-restart-btn" id="netRestartBtn" data-perm="admin">↻ 시스템 재시작</button>
   </nav>
 
   <!-- ── 네트워크 탭 ─────────────────────────────────────────────── -->
@@ -40,7 +40,7 @@
             <h2><span class="header-icon">▤</span>RS485 설정</h2>
             <span class="setting-chip">serial</span>
           </div>
-          <div class="settings-form-block">
+          <div class="settings-form-block" data-perm-lock="manager">
             <div class="form-grid">
               <div class="form-field full field-disabled">
                 <label>Device</label>
@@ -87,7 +87,7 @@
             <h2><span class="header-icon">▧</span>Modbus TCP Server</h2>
             <span class="setting-chip active">외부 접근 사용</span>
           </div>
-          <div class="settings-form-block">
+          <div class="settings-form-block" data-perm-lock="admin">
             <div class="setting-row">
               <label>사용 여부</label>
               <label class="switch"><input type="checkbox" data-modbus="enabled" checked><span></span></label>
@@ -108,8 +108,8 @@
       </div>
     </div>
     <div class="settings-action-bar">
-      <button class="btn primary" id="netSaveBtn">▣ 저장</button>
-      <button class="btn ghost" id="netResetBtn">↻ 초기화</button>
+      <button class="btn primary" id="netSaveBtn" data-perm="manager">▣ 저장</button>
+      <button class="btn ghost" id="netResetBtn" data-perm="admin">↻ 초기화</button>
     </div>
   </div>
 
@@ -147,7 +147,7 @@
             </div>
           </div>
 
-          <div class="ntp-box">
+          <div class="ntp-box" data-perm-lock="admin">
             <label>NTP 서버</label>
             <div class="ntp-row">
               <input class="input" id="ntpServerInput" value="pool.ntp.org" />
@@ -163,7 +163,7 @@
           </div>
 
           <!-- 시간대 / NTP 자동 동기화 / 수동 시간 설정 -->
-          <div class="systime-box">
+          <div class="systime-box" data-perm-lock="admin">
             <div class="systime-row">
               <label>NTP 자동 동기화</label>
               <label class="switch"><input type="checkbox" id="ntpEnabledToggle"><span></span></label>
@@ -362,7 +362,7 @@
           </article>
 
           <!-- 파라메터 백업 / 복원 -->
-          <article class="panel maintenance-param-card">
+          <article class="panel maintenance-param-card" data-perm="admin">
             <div class="maintenance-card-header">
               <div class="maintenance-icon">▤</div>
               <div><h2>전체 파라메터</h2></div>
@@ -568,7 +568,7 @@
           </ul>
           <div class="factory-reset-action-row">
             <p class="factory-reset-note" id="trendDeleteAllNote"></p>
-            <button class="btn danger" id="trendDeleteAllBtn">전체 삭제</button>
+            <button class="btn danger" id="trendDeleteAllBtn" data-perm="manager">전체 삭제</button>
           </div>
         </article>
 
@@ -576,7 +576,7 @@
     </div>
     <div class="settings-action-bar">
       <span id="trendMsg" class="trend-msg" hidden></span>
-      <button class="btn primary" id="trendApplyBtn">적용</button>
+      <button class="btn primary" id="trendApplyBtn" data-perm="manager">적용</button>
     </div>
   </div>
 

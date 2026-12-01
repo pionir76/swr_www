@@ -5,8 +5,8 @@
       <p>수집 대상 장비를 등록하고 통신 설정을 관리합니다.</p>
     </div>
     <div class="page-actions">
-      <button class="btn primary" type="button" id="addDeviceBtn">+ 장비 추가</button>
-      <button class="btn danger" type="button" id="bulkDeleteBtn">− 선택 삭제</button>
+      <button class="btn primary" type="button" id="addDeviceBtn" data-perm="manager">+ 장비 추가</button>
+      <button class="btn danger" type="button" id="bulkDeleteBtn" data-perm="manager">− 선택 삭제</button>
     </div>
   </div>
 
@@ -150,9 +150,9 @@
         <p class="form-error" id="dfFormMsg" hidden></p>
 
         <div class="form-actions">
-          <button class="btn primary" type="button" id="dfSaveBtn">저장</button>
-          <button class="btn ghost" type="button" id="dfResetBtn">초기화</button>
-          <button class="btn danger" type="button" id="dfDeleteBtn">삭제</button>
+          <button class="btn primary" type="button" id="dfSaveBtn" data-perm="manager">저장</button>
+          <button class="btn ghost" type="button" id="dfResetBtn" data-perm="manager">초기화</button>
+          <button class="btn danger" type="button" id="dfDeleteBtn" data-perm="manager">삭제</button>
         </div>
       </div>
     </aside>

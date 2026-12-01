@@ -336,6 +336,17 @@ body.polling-live .topbar::after {
   transition: background 0.15s, border-color 0.15s;
 }
 
+/* 권한 — config.js의 Session 참고. data-perm은 숨기고, data-perm-lock은 보여 주되 조작을 막는다. */
+body:not([data-role="admin"]) [data-perm="admin"],
+body:not([data-role="admin"]):not([data-role="manager"]) [data-perm="manager"] {
+  display: none !important;
+}
+body:not([data-role="admin"]) [data-perm-lock="admin"],
+body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manager"] {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
 .polling-pill:hover {
   background: rgba(255, 255, 255, 0.07);
   border-color: var(--border-strong);

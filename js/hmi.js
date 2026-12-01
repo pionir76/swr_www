@@ -79,17 +79,8 @@
   $('#hmiFsExit')?.addEventListener('click', exitFs);
 
   // ── 디자인 모드 ───────────────────────────────────────────────────
-  // 화면 저장 API 권한이 ManagerOrAbove라 그 이상만 버튼을 보여준다(최종 판단은 서버).
+  // 화면 저장 API 권한이 ManagerOrAbove라 그 이상만 버튼을 보여준다 — pages/hmi.html의 data-perm.
   const designBtn = $('#hmiDesignBtn');
-  (async () => {
-    try {
-      const res = await apiFetch('/api/users');
-      if (!res.ok) return;
-      const me = ((await res.json()).users ?? []).find((u) => u.username === getUsername());
-      const role = (me?.role ?? '').toLowerCase();
-      if (designBtn) designBtn.hidden = !(role === 'admin' || role === 'manager');
-    } catch (_) {}
-  })();
 
   designBtn?.addEventListener('click', async () => {
     if (editor || !result) return;

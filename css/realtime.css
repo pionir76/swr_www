@@ -369,6 +369,11 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
+/* 쓰기 권한(Manager 이상)이 없으면 눌리지 않는다 */
+body:not([data-role="admin"]):not([data-role="manager"]) .mode-badge.readwrite {
+  pointer-events: none;
+}
+
 .mode-badge.readwrite:hover {
   background: rgba(76, 217, 107, 0.24);
   border-color: rgba(76, 217, 107, 0.44);

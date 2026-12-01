@@ -64,6 +64,24 @@ function onSessionExpired() {
   window.location.replace("./login.html?expired=1");
 }
 
+// ── 로그인한 사용자의 역할 ──────────────────────────────────────────────────────
+// main.js가 세션 확인(GET /api/session) 때 한 번 채운다. 화면은 두 가지 방법으로 쓴다.
+//   - HTML 속성: data-perm="manager|admin" → 권한이 없으면 숨김,
+//                data-perm-lock="manager|admin" → 권한이 없으면 흐리게 하고 조작을 막음
+//     (style.css의 body[data-role] 규칙이 처리 — 나중에 그려지는 요소에도 그대로 적용)
+//   - 코드: Session.can('manager') / Session.can('admin')
+// 최종 판단은 서버(403)가 한다. 권한표는 referencs/api-spec.md.
+const Session = {
+  role: null,   // 'admin' | 'manager' | 'user' | null(확인 전)
+  set(role) {
+    this.role = (role ?? '').toLowerCase() || null;
+    document.body.dataset.role = this.role ?? '';
+  },
+  can(min) {
+    return min === 'admin' ? this.role === 'admin' : (this.role === 'admin' || this.role === 'manager');
+  },
+};
+
 // 이더넷 포트 이름 — 장치 내부 이름(eth0/eth1)은 보드 배선과 어긋날 수 있어 화면에는 역할로 표시.
 // 역할은 앱 설정(/api/config network.interfaces[].role)을 따른다.
 const PORT_ROLE = {

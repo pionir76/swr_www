@@ -342,7 +342,7 @@
         showDetail(r);
       });
 
-      if (!r.readOnly) {
+      if (!r.readOnly && Session.can('manager')) {   // 쓰기는 Manager 이상
         tr.querySelector('.mode-badge.readwrite')?.addEventListener('click', (e) => {
           e.stopPropagation();
           openWriteModal(r);

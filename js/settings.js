@@ -170,7 +170,8 @@
     const btn = $('#netSaveBtn');
     if (btn) btn.disabled = true;
     try {
-      await Promise.all([saveSerial(), saveModbus()]);
+      // Modbus 서버 설정은 Admin 전용 — Manager는 RS485만 저장한다
+      await Promise.all(Session.can('admin') ? [saveSerial(), saveModbus()] : [saveSerial()]);
       showMsg('저장되었습니다. 변경사항 적용을 위해 재시작이 필요할 수 있습니다.');
     } catch (err) {
       showMsg(`저장 실패: ${err.message}`, 'error');
@@ -381,22 +382,23 @@
     warningsEl.innerHTML = warns.map((w) => `<div>⚠ ${esc(w)}</div>`).join('');
     warningsEl.hidden = !warns.length;
 
+    // 장비와 레지스터는 함께만 복원할 수 있다(서버가 둘이 다르면 400) — 체크박스 하나로 묶는다.
+    const cnt = (key, unit) => (data[key]?.count ? `${data[key].count.toLocaleString()}${unit}` : '');
     const ITEMS = [
-      { key: 'config',    label: '시스템 설정' },
-      { key: 'devices',   label: '장비 목록',     unit: (n) => `${n}대` },
-      { key: 'registers', label: '레지스터 목록', unit: (n) => `${n}개` },
-      { key: 'users',     label: '사용자 계정',   unit: (n) => `${n}명` },
-      { key: 'hmi',       label: 'HMI 화면·태그', unit: (n) => `화면 ${n}` },
+      { key: 'config', label: '시스템 설정' },
+      { key: 'devreg', label: '장비·레지스터', needs: ['devices', 'registers'],
+        info: [cnt('devices', '대'), cnt('registers', '개')].filter(Boolean).join(' · ') },
+      { key: 'users',  label: '사용자 계정',   info: cnt('users', '명') },
+      { key: 'hmi',    label: 'HMI 화면·태그', info: data.hmi?.count ? `화면 ${data.hmi.count.toLocaleString()}` : '' },
     ];
     const optEl = $('#restoreOptions');
-    optEl.innerHTML = ITEMS.filter(({ key }) => data[key]?.available).map(({ key, label, unit }) => {
-      const n = data[key].count;
-      return `<label class="xfer-check"><input type="checkbox" data-opt="${key}" checked>
-        <span>${label}</span>${unit && n ? `<em>${unit(n.toLocaleString())}</em>` : ''}</label>`;
-    }).join('');
+    optEl.innerHTML = ITEMS.filter(({ key, needs }) => (needs ?? [key]).every((k) => data[k]?.available))
+      .map(({ key, label, info }) =>
+        `<label class="xfer-check"><input type="checkbox" data-opt="${key}" checked>
+        <span>${label}</span>${info ? `<em>${info}</em>` : ''}</label>`).join('');
     const updateHmiWarn = () => {
       const checked = (k) => !!$(`[data-opt="${k}"]`, optEl)?.checked;
-      $('#restoreHmiWarn').hidden = !(checked('hmi') && !checked('registers'));
+      $('#restoreHmiWarn').hidden = !(checked('hmi') && !checked('devreg'));
     };
     optEl.onchange = updateHmiWarn;
     updateHmiWarn();
@@ -413,7 +415,8 @@
     if (!window.confirm('현재 설정이 백업 파일의 내용으로 교체됩니다.\n복원 후 시스템 재시작이 필요합니다. 계속하시겠습니까?')) return;
     const options = { config: false, devices: false, registers: false, users: false, hmi: false };
     $$('[data-opt]', $('#restoreOptions')).forEach((cb) => {
-      if (Object.prototype.hasOwnProperty.call(options, cb.dataset.opt))
+      if (cb.dataset.opt === 'devreg') options.devices = options.registers = cb.checked;
+      else if (Object.prototype.hasOwnProperty.call(options, cb.dataset.opt))
         options[cb.dataset.opt] = cb.checked;
     });
     setRestoreState('APPLYING');
@@ -492,7 +495,7 @@
   // 서버는 검증 결과를 보관하지 않는다 — 고른 파일을 들고 있다가 적용 때 같은 파일을 다시 보낸다.
   let _hmiProject    = null;
   let _hmiImportFile = null;
-  const canEditHmi = () => currentUserRole === 'admin' || currentUserRole === 'manager';
+  const canEditHmi = () => Session.can('manager');
   const hmiTime = (s) => (s ? String(s).replace('T', ' ').slice(0, 16) : '—');
   const notSupported = (res) => res.status === 404 || res.status === 405 || res.status === 501;
 
@@ -526,7 +529,7 @@
 
   function updateHmiPerm() {
     const ok = canEditHmi();
-    $('#hmiPermNote').hidden = ok || currentUserRole == null;
+    $('#hmiPermNote').hidden = ok;
     for (const id of ['#hmiNameInput', '#hmiPollSelect', '#hmiSaveBtn', '#hmiExportBtn', '#hmiImpFile'])
       { const el = $(id); if (el) el.disabled = !ok; }
     $('#hmiImpIdle')?.classList.toggle('disabled', !ok);
@@ -921,7 +924,7 @@
     const hint = $('#languageHint');
     if (!sel || !btn || !hint) return;
 
-    const allowed = currentUserRole === 'admin' || currentUserRole === 'manager';
+    const allowed = Session.can('manager');
     sel.disabled = !allowed;
     btn.disabled = !allowed;
     if (allowed) {
@@ -949,7 +952,7 @@
     } catch (err) {
       showMsg(`언어 변경 실패: ${err.message}`, 'error');
     } finally {
-      if (btn) btn.disabled = !(currentUserRole === 'admin' || currentUserRole === 'manager');
+      if (btn) btn.disabled = !Session.can('manager');
     }
   });
 
@@ -1093,17 +1096,9 @@
   }
 
   // ── 공장 초기화 ──────────────────────────────────────────────────
-  let currentUserRole = null;
   let frPollingRunning = false;
 
-  async function loadCurrentUserRole() {
-    try {
-      const res = await apiFetch('/api/users');
-      if (!res.ok) return;
-      const data = await res.json();
-      const me = (data.users ?? []).find((u) => u.username === getUsername());
-      if (me) currentUserRole = me.role;
-    } catch (_) {}
+  function loadCurrentUserRole() {
     updateFactoryResetBtn();
     updateLanguageControl();
     updateHmiPerm();
@@ -1117,7 +1112,7 @@
       note.textContent = '⚠ 폴링이 실행 중입니다. 폴링을 정지한 후 공장 초기화를 수행할 수 있습니다.';
       note.className   = 'factory-reset-note polling-warn';
       btn.disabled     = true;
-    } else if (currentUserRole !== 'admin') {
+    } else if (!Session.can('admin')) {
       note.textContent = '⚠ Admin 계정으로만 공장 초기화를 수행할 수 있습니다.';
       note.className   = 'factory-reset-note role-warn';
       btn.disabled     = true;
