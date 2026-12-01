@@ -1,0 +1,1314 @@
+{
+    "fileInfo": {
+        "createdAt": "2026-12-01T15:51:02",
+        "createdBy": "admin",
+        "hostname": "smartroute",
+        "product": "SmartRoute",
+        "revision": "0",
+        "version": "1"
+    },
+    "format": "swr.hmi",
+    "hmi": {
+        "project": {
+            "name": "",
+            "pollMs": 1000,
+            "revision": 60,
+            "startScreen": "screen_1"
+        },
+        "screens": [
+            {
+                "content": {
+                    "background": "#14181f",
+                    "format": "whmi.screen",
+                    "id": "screen_1",
+                    "size": {
+                        "h": 800,
+                        "w": 1280
+                    },
+                    "title": "새 화면",
+                    "version": "0.1",
+                    "widgets": [
+                        {
+                            "h": 60,
+                            "id": "label_1",
+                            "props": {
+                                "fontSize": 38,
+                                "preset": "info",
+                                "text": "텍스트"
+                            },
+                            "tag": "NOVA_STATE",
+                            "type": "label",
+                            "w": 330,
+                            "x": 940,
+                            "y": 20
+                        },
+                        {
+                            "h": 100,
+                            "id": "numeric_1",
+                            "props": {
+                                "caption": "TEMP PV",
+                                "preset": "lcd",
+                                "unitAlign": "top"
+                            },
+                            "tag": "TEMI2KMF_TEMI_TEMP_NPV",
+                            "type": "numeric",
+                            "w": 330,
+                            "x": 30,
+                            "y": 100
+                        },
+                        {
+                            "h": 100,
+                            "id": "numeric_2",
+                            "props": {
+                                "caption": "HUMI PV",
+                                "preset": "lcd",
+                                "unitAlign": "top"
+                            },
+                            "tag": "TEMI2KMF_TEMI_HUMI_NPV",
+                            "type": "numeric",
+                            "w": 330,
+                            "x": 30,
+                            "y": 220
+                        },
+                        {
+                            "h": 50,
+                            "id": "label_2",
+                            "props": {
+                                "fontSize": 26,
+                                "glow": true,
+                                "preset": "caution",
+                                "text": "텍스트"
+                            },
+                            "tag": "TM2KMF_STATUS",
+                            "type": "label",
+                            "w": 330,
+                            "x": 30,
+                            "y": 40
+                        },
+                        {
+                            "h": 44,
+                            "id": "inpPtnNo",
+                            "props": {
+                                "caption": "PT NO."
+                            },
+                            "tag": "TEMI2KMF_TEMI_SET_PTNO",
+                            "type": "input",
+                            "w": 160,
+                            "x": 370,
+                            "y": 100
+                        },
+                        {
+                            "h": 44,
+                            "id": "inpTSP",
+                            "props": {
+                                "caption": "TSP"
+                            },
+                            "tag": "TEMI2KMF_TEMI_TEMP_NSP",
+                            "type": "input",
+                            "w": 160,
+                            "writeTag": "TEMI2KMF_TEMI_FIX_TEMP_SP",
+                            "x": 370,
+                            "y": 150
+                        },
+                        {
+                            "h": 44,
+                            "id": "lnkSetup",
+                            "props": {
+                                "color": "#2f6fd6",
+                                "mode": "modal",
+                                "screen": "pop_setup",
+                                "text": "운전 설정"
+                            },
+                            "type": "screenlink",
+                            "w": 160,
+                            "x": 370,
+                            "y": 210
+                        },
+                        {
+                            "h": 44,
+                            "id": "lnkAlarm",
+                            "props": {
+                                "mode": "modal",
+                                "screen": "pop_alarm",
+                                "text": "경보 보기"
+                            },
+                            "type": "screenlink",
+                            "w": 160,
+                            "x": 370,
+                            "y": 280
+                        },
+                        {
+                            "h": 44,
+                            "id": "lnkTimeSample",
+                            "props": {
+                                "screen": "sample_time",
+                                "text": "시간표시 예제"
+                            },
+                            "type": "screenlink",
+                            "w": 160,
+                            "x": 370,
+                            "y": 350
+                        },
+                        {
+                            "h": 110,
+                            "id": "time_1",
+                            "props": {
+                                "caption": "TEMP AL1 DLY",
+                                "tagTotal": "TEMI2KMF_TEMI_ALM1_TDLY",
+                                "timePattern": "ms"
+                            },
+                            "type": "time",
+                            "w": 390,
+                            "x": 460,
+                            "y": 420
+                        }
+                    ]
+                },
+                "id": "screen_1",
+                "revision": 55,
+                "title": "새 화면",
+                "updatedAt": "2026-12-01T11:12:20",
+                "updatedBy": "admin"
+            },
+            {
+                "content": {
+                    "background": "#14181f",
+                    "format": "whmi.screen",
+                    "size": {
+                        "h": 320,
+                        "w": 480
+                    },
+                    "widgets": [
+                        {
+                            "h": 36,
+                            "id": "lblState",
+                            "props": {
+                                "fontSize": 20,
+                                "preset": "caution",
+                                "text": "상태"
+                            },
+                            "tag": "TM2KMF_STATUS",
+                            "type": "label",
+                            "w": 440,
+                            "x": 20,
+                            "y": 14
+                        },
+                        {
+                            "h": 84,
+                            "id": "numPV",
+                            "props": {
+                                "caption": "TEMP PV",
+                                "preset": "lcd",
+                                "unitAlign": "top"
+                            },
+                            "tag": "TEMI2KMF_TEMI_TEMP_NPV",
+                            "type": "numeric",
+                            "w": 210,
+                            "x": 20,
+                            "y": 60
+                        },
+                        {
+                            "h": 84,
+                            "id": "numSP",
+                            "props": {
+                                "caption": "TEMP SP",
+                                "preset": "lcd",
+                                "unitAlign": "top"
+                            },
+                            "tag": "TEMI2KMF_TEMI_TEMP_NSP",
+                            "type": "numeric",
+                            "w": 210,
+                            "x": 250,
+                            "y": 60
+                        },
+                        {
+                            "h": 44,
+                            "id": "inpTSP",
+                            "props": {
+                                "caption": "TSP"
+                            },
+                            "tag": "TEMI2KMF_TEMI_TEMP_NSP",
+                            "type": "input",
+                            "w": 210,
+                            "writeTag": "TEMI2KMF_TEMI_FIX_TEMP_SP",
+                            "x": 20,
+                            "y": 160
+                        },
+                        {
+                            "h": 44,
+                            "id": "inpPtnNo",
+                            "props": {
+                                "caption": "PT NO."
+                            },
+                            "tag": "TEMI2KMF_TEMI_SET_PTNO",
+                            "type": "input",
+                            "w": 210,
+                            "x": 250,
+                            "y": 160
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    1,
+                                    2
+                                ],
+                                "tag": "TEMI2KMF_NOWSTS",
+                                "test": "bitAny"
+                            },
+                            "h": 56,
+                            "id": "btnRunStop",
+                            "props": {
+                                "action": "toggle",
+                                "activeColor": "#eb18183b",
+                                "confirm": "운전 하시겠습니까?",
+                                "confirmOff": "정지 하시겠습니까?",
+                                "offText": "운전",
+                                "offValue": 4,
+                                "onText": "정지",
+                                "onValue": 1,
+                                "textColor": "#ffffff"
+                            },
+                            "tag": "TEMI2KMF_TEMI_COM_OPMODE",
+                            "type": "button",
+                            "w": 210,
+                            "x": 20,
+                            "y": 240
+                        },
+                        {
+                            "h": 56,
+                            "id": "lnkAlarm",
+                            "props": {
+                                "mode": "modal",
+                                "screen": "pop_alarm",
+                                "text": "경보 보기"
+                            },
+                            "type": "screenlink",
+                            "w": 210,
+                            "x": 250,
+                            "y": 240
+                        }
+                    ]
+                },
+                "id": "pop_setup",
+                "revision": 53,
+                "title": "운전 설정",
+                "updatedAt": "2026-11-25T13:50:15",
+                "updatedBy": "admin"
+            },
+            {
+                "content": {
+                    "background": "#14181f",
+                    "format": "whmi.screen",
+                    "size": {
+                        "h": 300,
+                        "w": 520
+                    },
+                    "widgets": [
+                        {
+                            "h": 28,
+                            "id": "lblAlm",
+                            "props": {
+                                "preset": "subtitle",
+                                "text": "경보시그널 (ALM1~8)"
+                            },
+                            "type": "label",
+                            "w": 300,
+                            "x": 20,
+                            "y": 12
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    0
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm1",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM1"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 20,
+                            "y": 46
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    1
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm2",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM2"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 143,
+                            "y": 46
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    2
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm3",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM3"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 266,
+                            "y": 46
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    3
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm4",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM4"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 389,
+                            "y": 46
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    4
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm5",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM5"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 20,
+                            "y": 94
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    5
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm6",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM6"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 143,
+                            "y": 94
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    6
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm7",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM7"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 266,
+                            "y": 94
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    7
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpAlm8",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ALM8"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 389,
+                            "y": 94
+                        },
+                        {
+                            "h": 28,
+                            "id": "lblErr",
+                            "props": {
+                                "preset": "subtitle",
+                                "text": "입력 에러"
+                            },
+                            "type": "label",
+                            "w": 300,
+                            "x": 20,
+                            "y": 150
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    0
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpOver",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "온도 +OVER"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 20,
+                            "y": 184
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    1
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpUnder",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "온도 -OVER"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 143,
+                            "y": 184
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    2
+                                ],
+                                "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "lmpOpen",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "센서 단선"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ADERR_STS",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 266,
+                            "y": 184
+                        },
+                        {
+                            "activeWhen": {
+                                "tag": "NOVA_ALARM",
+                                "test": "eq",
+                                "value": true
+                            },
+                            "h": 40,
+                            "id": "lmpNova",
+                            "props": {
+                                "fontSize": 14,
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "ST570 경보"
+                            },
+                            "tag": "NOVA_ALARM",
+                            "type": "lamp",
+                            "w": 110,
+                            "x": 389,
+                            "y": 184
+                        },
+                        {
+                            "h": 40,
+                            "id": "lnkSetup",
+                            "props": {
+                                "mode": "modal",
+                                "screen": "pop_setup",
+                                "text": "운전 설정 열기"
+                            },
+                            "type": "screenlink",
+                            "w": 230,
+                            "x": 20,
+                            "y": 244
+                        },
+                        {
+                            "h": 40,
+                            "id": "lnkHome",
+                            "props": {
+                                "mode": "replace",
+                                "screen": "screen_1",
+                                "text": "기본 화면으로 이동"
+                            },
+                            "type": "screenlink",
+                            "w": 230,
+                            "x": 270,
+                            "y": 244
+                        }
+                    ]
+                },
+                "id": "pop_alarm",
+                "revision": 53,
+                "title": "경보 상세",
+                "updatedAt": "2026-11-25T13:50:15",
+                "updatedBy": "admin"
+            },
+            {
+                "content": {
+                    "background": "#14181f",
+                    "format": "whmi.screen",
+                    "id": "sample_time",
+                    "size": {
+                        "h": 420,
+                        "w": 980
+                    },
+                    "title": "시간표시 예제",
+                    "version": "0.1",
+                    "widgets": [
+                        {
+                            "h": 60,
+                            "id": "t_run",
+                            "props": {
+                                "caption": "처리 시간 (시·분·초 태그, 읽기 전용)",
+                                "link": "parts",
+                                "tagH": "TEMI2KMF_TEMI_RUN_TIME_H",
+                                "tagM": "TEMI2KMF_TEMI_RUN_TIME_M",
+                                "tagS": "TEMI2KMF_TEMI_RUN_TIME_S",
+                                "timeDigits": 4,
+                                "timeSep": "letter"
+                            },
+                            "type": "time",
+                            "w": 320,
+                            "x": 20,
+                            "y": 20
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_sec",
+                            "props": {
+                                "caption": "경보1 습도 딜레이 (총 초)",
+                                "tagTotal": "TEMI2KMF_TEMI_ALM1_HDLY",
+                                "timePattern": "ms"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 20,
+                            "y": 100
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_min",
+                            "props": {
+                                "caption": "대기 시간 (총 분)",
+                                "tagTotal": "TEMI2KMF_TEMI_WAIT_TIME",
+                                "timePattern": "hm",
+                                "unit": "m"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 20,
+                            "y": 180
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_hr",
+                            "props": {
+                                "caption": "고정 운전 시간 (시 단위 태그만)",
+                                "tagTotal": "TEMI2KMF_TEMI_TIME_OP_H",
+                                "timeDigits": 4,
+                                "timePattern": "hm",
+                                "unit": "h"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 20,
+                            "y": 260
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_pair",
+                            "props": {
+                                "caption": "패턴 세그먼트 시간 (시 + 분초)",
+                                "link": "pair",
+                                "negText": "미사용",
+                                "tagH": "TEMI2KMF_TEMI_SEG_TIME_H",
+                                "tagMS": "TEMI2KMF_TEMI_SEG_TIME_L",
+                                "timeDigits": 3
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 20,
+                            "y": 340
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_hm",
+                            "props": {
+                                "caption": "고정 운전 시간 (시·분 태그)",
+                                "confirm": "시간을 바꿀까요?",
+                                "link": "parts",
+                                "tagH": "TEMI2KMF_TEMI_TIME_OP_H",
+                                "tagM": "TEMI2KMF_TEMI_TIME_OP_M",
+                                "timeDigits": 4,
+                                "timePattern": "hm"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 360,
+                            "y": 100
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_noin",
+                            "props": {
+                                "allowInput": false,
+                                "caption": "경보1 온도 딜레이 (입력 허용 끔)",
+                                "tagTotal": "TEMI2KMF_TEMI_ALM1_TDLY",
+                                "timePattern": "ms"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 360,
+                            "y": 180
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_mix",
+                            "props": {
+                                "caption": "읽기 전용이 섞임",
+                                "link": "parts",
+                                "tagH": "TEMI2KMF_TEMI_TIME_OP_H",
+                                "tagM": "TEMI2KMF_TEMI_RUN_TIME_M",
+                                "timePattern": "hm"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 360,
+                            "y": 260
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_w32",
+                            "props": {
+                                "caption": "현재 세그 시간 (32비트, 로직)",
+                                "tagTotal": "TEMI2KMF_NOW_SEGTIME",
+                                "timeDigits": 3,
+                                "timeSep": "letter"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 360,
+                            "y": 340
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_none",
+                            "props": {
+                                "caption": "연결 없음"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 360,
+                            "y": 20
+                        },
+                        {
+                            "h": 70,
+                            "id": "t_led",
+                            "props": {
+                                "caption": "세그 전체 시간 (LED)",
+                                "preset": "led",
+                                "tagTotal": "TEMI2KMF_TOTAL_SEGTIME",
+                                "timeDigits": 3
+                            },
+                            "type": "time",
+                            "w": 300,
+                            "x": 660,
+                            "y": 20
+                        },
+                        {
+                            "h": 60,
+                            "id": "t_bad",
+                            "props": {
+                                "caption": "없는 태그",
+                                "tagTotal": "ZT_NOPE"
+                            },
+                            "type": "time",
+                            "w": 260,
+                            "x": 660,
+                            "y": 110
+                        },
+                        {
+                            "h": 50,
+                            "id": "n_old",
+                            "props": {
+                                "caption": "경보1 습도 딜레이 (숫자 표시)"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM1_HDLY",
+                            "type": "numeric",
+                            "w": 200,
+                            "x": 660,
+                            "y": 190
+                        },
+                        {
+                            "h": 50,
+                            "id": "i_old",
+                            "props": {
+                                "caption": "경보1 습도 딜레이 (숫자 입력)"
+                            },
+                            "tag": "TEMI2KMF_TEMI_ALM1_HDLY",
+                            "type": "input",
+                            "w": 200,
+                            "x": 660,
+                            "y": 260
+                        },
+                        {
+                            "h": 50,
+                            "id": "lnkBack",
+                            "props": {
+                                "screen": "screen_1",
+                                "text": "돌아가기"
+                            },
+                            "type": "screenlink",
+                            "w": 200,
+                            "x": 660,
+                            "y": 340
+                        }
+                    ]
+                },
+                "id": "sample_time",
+                "revision": 2,
+                "title": "시간표시 예제",
+                "updatedAt": "2026-12-01T11:07:34",
+                "updatedBy": "admin"
+            }
+        ],
+        "tags": [
+            {
+                "id": "NOVA_AL1",
+                "kind": "register",
+                "name": "경보 1 설정값",
+                "unifiedAddress": 59
+            },
+            {
+                "expr": {
+                    "args": [
+                        {
+                            "tag": "NOVA_ALM_STS"
+                        },
+                        {
+                            "value": [
+                                0,
+                                1,
+                                2
+                            ]
+                        }
+                    ],
+                    "op": "bitAny"
+                },
+                "id": "NOVA_ALARM",
+                "kind": "expr",
+                "name": "ST570 경보상태",
+                "valueType": "bool"
+            },
+            {
+                "id": "NOVA_ALM_STS",
+                "kind": "register",
+                "name": "경보 상태 비트",
+                "unifiedAddress": 45
+            },
+            {
+                "id": "NOVA_NOW_STS",
+                "kind": "register",
+                "name": "운전 상태 비트",
+                "unifiedAddress": 44
+            },
+            {
+                "id": "NOVA_NPV",
+                "kind": "register",
+                "name": "고온실 현재 온도",
+                "unifiedAddress": 26
+            },
+            {
+                "id": "NOVA_RS",
+                "kind": "register",
+                "name": "운전 설정",
+                "unifiedAddress": 24
+            },
+            {
+                "expr": {
+                    "args": [
+                        {
+                            "tag": "NOVA_NOW_STS"
+                        },
+                        {
+                            "value": [
+                                0
+                            ]
+                        }
+                    ],
+                    "op": "bitNone"
+                },
+                "id": "NOVA_RUNNING",
+                "kind": "expr",
+                "name": "ST570 운전정보",
+                "valueType": "bool"
+            },
+            {
+                "expr": {
+                    "args": [
+                        {
+                            "args": [
+                                {
+                                    "tag": "NOVA_AL1"
+                                },
+                                {
+                                    "value": 1
+                                }
+                            ],
+                            "op": "eq"
+                        },
+                        {
+                            "value": "경보발생"
+                        },
+                        {
+                            "value": "정지"
+                        }
+                    ],
+                    "op": "select"
+                },
+                "id": "NOVA_STATE",
+                "kind": "expr",
+                "name": "ST570 상태정보",
+                "valueType": "string"
+            },
+            {
+                "id": "TEMI2KMF_NOWSTS",
+                "kind": "register",
+                "name": "메인룸 운전상태",
+                "unifiedAddress": 4
+            },
+            {
+                "decimals": 0,
+                "expr": {
+                    "args": [
+                        {
+                            "args": [
+                                {
+                                    "tag": "TEMI2KMF_TEMI_NOW_SEGTIME_H"
+                                },
+                                {
+                                    "value": 65536
+                                }
+                            ],
+                            "op": "mul"
+                        },
+                        {
+                            "tag": "TEMI2KMF_TEMI_NOW_SEGTIME_L"
+                        }
+                    ],
+                    "op": "add"
+                },
+                "id": "TEMI2KMF_NOW_SEGTIME",
+                "kind": "expr",
+                "name": "현재 세그 시간(초)",
+                "unit": "s",
+                "valueType": "number"
+            },
+            {
+                "id": "TEMI2KMF_TEMI_ADERR_STS",
+                "kind": "register",
+                "name": "입력 에러 비트",
+                "unifiedAddress": 76
+            },
+            {
+                "id": "TEMI2KMF_TEMI_ALM1_HDLY",
+                "kind": "register",
+                "name": "경보1 습도 딜레이",
+                "unifiedAddress": 99
+            },
+            {
+                "id": "TEMI2KMF_TEMI_ALM1_TDLY",
+                "kind": "register",
+                "name": "경보1 온도 딜레이",
+                "unifiedAddress": 98
+            },
+            {
+                "id": "TEMI2KMF_TEMI_ALM_STS",
+                "kind": "register",
+                "name": "경보시그널 비트",
+                "unifiedAddress": 71
+            },
+            {
+                "id": "TEMI2KMF_TEMI_COM_OPMODE",
+                "kind": "register",
+                "name": "운전 명령",
+                "unifiedAddress": 87
+            },
+            {
+                "id": "TEMI2KMF_TEMI_DI_DATA1",
+                "kind": "register",
+                "name": "DI 에러 비트",
+                "unifiedAddress": 75
+            },
+            {
+                "id": "TEMI2KMF_TEMI_FIX_TEMP_SP",
+                "kind": "register",
+                "name": "정치 온도 SP",
+                "unifiedAddress": 88
+            },
+            {
+                "id": "TEMI2KMF_TEMI_HUMI_MV",
+                "kind": "register",
+                "name": "습도 제어 출력",
+                "unifiedAddress": 68
+            },
+            {
+                "id": "TEMI2KMF_TEMI_HUMI_NPV",
+                "kind": "register",
+                "name": "현재 습도 PV",
+                "unifiedAddress": 3
+            },
+            {
+                "id": "TEMI2KMF_TEMI_HUMI_NSP",
+                "kind": "register",
+                "name": "현재 습도 SP",
+                "unifiedAddress": 67
+            },
+            {
+                "id": "TEMI2KMF_TEMI_IS_STS",
+                "kind": "register",
+                "name": "이너시그널 비트",
+                "unifiedAddress": 70
+            },
+            {
+                "id": "TEMI2KMF_TEMI_NOW_SEGTIME_H",
+                "kind": "register",
+                "name": "현재 세그 시간(상위)",
+                "unifiedAddress": 91
+            },
+            {
+                "id": "TEMI2KMF_TEMI_NOW_SEGTIME_L",
+                "kind": "register",
+                "name": "현재 세그 시간(하위)",
+                "unifiedAddress": 92
+            },
+            {
+                "id": "TEMI2KMF_TEMI_OP_MODE",
+                "kind": "register",
+                "name": "운전 방식",
+                "unifiedAddress": 90
+            },
+            {
+                "id": "TEMI2KMF_TEMI_RUN_PTNO",
+                "kind": "register",
+                "name": "운전 패턴 번호",
+                "unifiedAddress": 80
+            },
+            {
+                "id": "TEMI2KMF_TEMI_RUN_SEGNO",
+                "kind": "register",
+                "name": "운전 세그먼트 번호",
+                "unifiedAddress": 81
+            },
+            {
+                "id": "TEMI2KMF_TEMI_RUN_TIME_H",
+                "kind": "register",
+                "name": "운전 시간(시)",
+                "unifiedAddress": 77
+            },
+            {
+                "id": "TEMI2KMF_TEMI_RUN_TIME_M",
+                "kind": "register",
+                "name": "운전 시간(분)",
+                "unifiedAddress": 78
+            },
+            {
+                "id": "TEMI2KMF_TEMI_RUN_TIME_S",
+                "kind": "register",
+                "name": "운전 시간(초)",
+                "unifiedAddress": 79
+            },
+            {
+                "id": "TEMI2KMF_TEMI_SEG_TIME_H",
+                "kind": "register",
+                "name": "세그먼트 시간(시)",
+                "unifiedAddress": 100
+            },
+            {
+                "id": "TEMI2KMF_TEMI_SEG_TIME_L",
+                "kind": "register",
+                "name": "세그먼트 시간(분초)",
+                "unifiedAddress": 101
+            },
+            {
+                "id": "TEMI2KMF_TEMI_SET_PTNO",
+                "kind": "register",
+                "name": "패턴 번호 설정",
+                "unifiedAddress": 86
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TEMP_MV",
+                "kind": "register",
+                "name": "온도 제어 출력",
+                "unifiedAddress": 5
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TEMP_NPV",
+                "kind": "register",
+                "name": "현재 온도 PV",
+                "unifiedAddress": 32
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TEMP_NSP",
+                "kind": "register",
+                "name": "현재 온도 SP",
+                "unifiedAddress": 65
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TIME_OP_H",
+                "kind": "register",
+                "name": "고정 운전 시간(시)",
+                "unifiedAddress": 95
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TIME_OP_M",
+                "kind": "register",
+                "name": "고정 운전 시간(분)",
+                "unifiedAddress": 96
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TOTAL_SEGTIME_H",
+                "kind": "register",
+                "name": "세그 전체 시간(상위)",
+                "unifiedAddress": 93
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TOTAL_SEGTIME_L",
+                "kind": "register",
+                "name": "세그 전체 시간(하위)",
+                "unifiedAddress": 94
+            },
+            {
+                "id": "TEMI2KMF_TEMI_TS_STS",
+                "kind": "register",
+                "name": "타임시그널 비트",
+                "unifiedAddress": 34
+            },
+            {
+                "id": "TEMI2KMF_TEMI_WAIT_TIME",
+                "kind": "register",
+                "name": "대기 시간",
+                "unifiedAddress": 97
+            },
+            {
+                "decimals": 0,
+                "expr": {
+                    "args": [
+                        {
+                            "args": [
+                                {
+                                    "tag": "TEMI2KMF_TEMI_TOTAL_SEGTIME_H"
+                                },
+                                {
+                                    "value": 65536
+                                }
+                            ],
+                            "op": "mul"
+                        },
+                        {
+                            "tag": "TEMI2KMF_TEMI_TOTAL_SEGTIME_L"
+                        }
+                    ],
+                    "op": "add"
+                },
+                "id": "TEMI2KMF_TOTAL_SEGTIME",
+                "kind": "expr",
+                "name": "세그 전체 시간(초)",
+                "unit": "s",
+                "valueType": "number"
+            },
+            {
+                "expr": {
+                    "args": [
+                        {
+                            "args": [
+                                {
+                                    "tag": "TEMI2KMF_NOWSTS"
+                                },
+                                {
+                                    "value": [
+                                        1
+                                    ]
+                                }
+                            ],
+                            "op": "bitAny"
+                        },
+                        {
+                            "value": "정치운전"
+                        },
+                        {
+                            "args": [
+                                {
+                                    "tag": "TEMI2KMF_NOWSTS"
+                                },
+                                {
+                                    "value": [
+                                        2
+                                    ]
+                                }
+                            ],
+                            "op": "bitAny"
+                        },
+                        {
+                            "value": "프로그램운전"
+                        },
+                        {
+                            "args": [
+                                {
+                                    "args": [
+                                        {
+                                            "tag": "TEMI2KMF_NOWSTS"
+                                        },
+                                        {
+                                            "value": [
+                                                0
+                                            ]
+                                        }
+                                    ],
+                                    "op": "bitAny"
+                                },
+                                {
+                                    "args": [
+                                        {
+                                            "tag": "TEMI2KMF_TEMI_OP_MODE"
+                                        },
+                                        {
+                                            "value": 0
+                                        }
+                                    ],
+                                    "op": "eq"
+                                }
+                            ],
+                            "op": "and"
+                        },
+                        {
+                            "value": "프로그램 정지"
+                        },
+                        {
+                            "args": [
+                                {
+                                    "args": [
+                                        {
+                                            "tag": "TEMI2KMF_NOWSTS"
+                                        },
+                                        {
+                                            "value": [
+                                                0
+                                            ]
+                                        }
+                                    ],
+                                    "op": "bitAny"
+                                },
+                                {
+                                    "args": [
+                                        {
+                                            "tag": "TEMI2KMF_TEMI_OP_MODE"
+                                        },
+                                        {
+                                            "value": 1
+                                        }
+                                    ],
+                                    "op": "eq"
+                                }
+                            ],
+                            "op": "and"
+                        },
+                        {
+                            "value": "정치운전 정지"
+                        },
+                        {
+                            "value": "메인챔버 제어기"
+                        }
+                    ],
+                    "op": "select"
+                },
+                "id": "TM2KMF_STATUS",
+                "kind": "expr",
+                "name": "TM2KMF_STATUS",
+                "valueType": "string"
+            }
+        ]
+    },
+    "schemaVersion": 1
+}
