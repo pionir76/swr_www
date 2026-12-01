@@ -105,7 +105,12 @@
     }
     if (n.op === 'and' || n.op === 'or') { const s = a.map((x) => exprText(x, false)).join(n.op === 'and' ? ' 그리고 ' : ' 또는 '); return top ? s : `(${s})`; }
     if (n.op === 'not') return `아님(${exprText(a[0], true)})`;
-    if (ARITH_SIGN[n.op]) { const s = a.map((x) => exprText(x, false)).join(` ${ARITH_SIGN[n.op]} `); return top ? s : `(${s})`; }
+    if (ARITH_SIGN[n.op]) {
+      // 더하기·빼기 안의 곱하기·나누기는 괄호 없이(A × 3600 + B × 60 + C)
+      const tight = (x) => (n.op === 'add' || n.op === 'sub') && x && (x.op === 'mul' || x.op === 'div');
+      const s = a.map((x) => exprText(x, tight(x))).join(` ${ARITH_SIGN[n.op]} `);
+      return top ? s : `(${s})`;
+    }
     if (ARITH_NAME[n.op]) return `${ARITH_NAME[n.op]}(${a.map((x) => exprText(x, true)).join(', ')})`;
     if (n.op === 'select') {
       const rows = []; for (let i = 0; i + 1 < a.length; i += 2) rows.push(`${exprText(a[i], true)} → ${t(i + 1)}`);

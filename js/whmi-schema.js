@@ -15,6 +15,7 @@
 //         bits     비트 고르기(0~15 격자, 여러 개 = 하나라도 켜지면) — 하나면 숫자, 여러 개면 목록으로 저장
 //         image    그림 파일 고르기(줄여서 data URL로 src에, 원래 비율은 ratio에) — 여러 개 편집에선 빠짐
 //         cond     동작 조건(위젯 필드 visibleWhen/enableWhen/activeWhen — props가 아님): 태그 + 비교(같음·다름·큼·작음·범위·비트)
+//         tag      태그 고르기(장비 + 태그 + ⚙) — 값은 props에 태그 id. 위젯 구현의 tagSlots가 이 속성들을 연결로 알린다
 //         anim     애니메이션 — "사용" 체크 + 시간(ms). 끄면 0(위젯은 0이면 바로 그림)
 //         list     객체 목록(행 추가/삭제). columns: [{ key, label, type: num|text|color|value|bool, required? }],
 //                  newRow(현재 목록, 지금 속성) → 새 행. 비우면 기본값
@@ -28,6 +29,7 @@
 
   // 속성 창에 보이는 그룹 순서
   const GROUPS = [
+    ['link', '연결'],        // 태그를 여러 개 연결하는 위젯(시간)의 연결 방식·태그
     ['basic', '기본'],
     ['scale', '눈금'],
     ['value', '값'],
@@ -300,11 +302,31 @@
 
   TYPES.input = [...box, confirm];
 
+  // 시간 — 표시·입력 겸용. 연결 방식에 따라 태그 칸이 바뀐다(tag: 태그 고르기 칸, 값은 props에 태그 id)
+  const link = (...ks) => (p) => ks.includes(p.link);
+  TYPES.time = [
+    { key: 'link', label: '연결 방식', type: 'select', group: 'link', options: [['total', '한 태그에 합계'], ['parts', '항목마다 태그'], ['pair', '시 + 분초']] },
+    { key: 'tagTotal', label: '합계 태그', type: 'tag', group: 'link', when: link('total') },
+    { key: 'unit', label: '값의 단위', type: 'select', group: 'link', options: [['s', '초'], ['m', '분'], ['h', '시']], when: link('total') },
+    { key: 'tagH', label: '시', type: 'tag', group: 'link', when: link('parts', 'pair') },
+    { key: 'tagM', label: '분', type: 'tag', group: 'link', when: link('parts') },
+    { key: 'tagS', label: '초', type: 'tag', group: 'link', when: link('parts') },
+    { key: 'tagMS', label: '분초 (분×60+초)', type: 'tag', group: 'link', when: link('pair') },
+    ...box.filter((f) => !['showUnit', 'unitAlign', 'unitColor'].includes(f.key)),
+    { key: 'timePattern', label: '모양', type: 'select', group: 'value', options: [['ms', '분:초'], ['hm', '시:분'], ['hms', '시:분:초']] },
+    { key: 'timeSep', label: '구분 글자', type: 'select', group: 'value', options: [['colon', '콜론 (01:35:00)'], ['letter', '글자 (01H35M00S)']] },
+    { key: 'timeDigits', label: '첫 칸 자릿수', type: 'num', group: 'value', min: 1, max: 6 },
+    { key: 'negText', label: '음수일 때 글자', type: 'text', group: 'value', placeholder: '비우면 -00:00:01' },
+    { key: 'allowInput', label: '입력 허용 (태그가 모두 쓰기 가능할 때)', type: 'bool', group: 'action' },
+    { key: 'inputBorder', label: '입력 가능할 때 테두리색', type: 'color', group: 'color' },
+    confirm,
+  ];
+
   // 값 위젯에 공통 항목 추가
   for (const t of ['gauge', 'tank', 'bar']) TYPES[t].unshift(...scaleRange);
   // 동작 조건: 보이기는 모든 위젯, 조작 허용은 쓰기 위젯, 켜짐 상태는 켜짐이 있는 위젯
   for (const t of Object.keys(TYPES)) TYPES[t].push(visibleWhen);
-  for (const t of ['button', 'switch', 'selector', 'input']) TYPES[t].push(enableWhen);
+  for (const t of ['button', 'switch', 'selector', 'input', 'time']) TYPES[t].push(enableWhen);
   for (const t of ['button', 'switch']) TYPES[t].push(activeWhen);
   TYPES.lamp.push(lampOn);
 

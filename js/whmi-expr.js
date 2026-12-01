@@ -28,6 +28,9 @@
     ['min', '최소', 2, 16], ['max', '최대', 2, 16], ['avg', '평균', 2, 16], ['abs', '절댓값', 1, 1]];
   const arith = (op) => ARITH.find((x) => x[0] === op);
   const CALC = 'calc', PARAM = 'param', NONE = 'none';
+  // 시간 합치기: 줄마다 태그 × 배수를 모두 더한다(결과는 초). 배수 3600·60·1은 시·분·초, 그 밖은 직접 입력
+  const TIME_K = [[3600, '시 (×3600)'], [60, '분 (×60)'], [1, '초 (×1)']];
+  const TIME_MAX = 8;
 
   const parseValue = (s) => (s === 'true' || s === 'false' ? s === 'true' : s !== '' && Number.isFinite(Number(s)) ? Number(s) : s);
   const fmtValue = (v) => (v == null ? '' : String(v));
@@ -48,6 +51,7 @@
     return g.not ? { op: 'not', args: [body] } : body;
   }
   const calcAst = (m) => ({ op: m.calc, args: m.args.map((a) => (a.tag !== undefined ? { tag: a.tag } : V(a.value))) });
+  const timeAst = (m) => ({ op: 'add', args: m.parts.map((x) => (x.k === 1 ? { tag: x.tag } : { op: 'mul', args: [{ tag: x.tag }, V(x.k)] })) });
   const selectAst = (m) => ({ op: 'select', args: [...m.rows.flatMap((r) => [groupAst(r.g), V(r.value)]), V(m.def)] });
 
   // ---- AST → 모형(안 되면 null) ---------------------------------------------
@@ -110,7 +114,18 @@
     const args = n.args.map((x) => (isTag(x) ? { tag: String(x.tag) } : isVal(x) && typeof x.value === 'number' ? { value: x.value } : null));
     return args.every(Boolean) ? { calc: n.op, args } : null;
   }
-  const parse = (expr, valueType) => (valueType === 'bool' ? parseGroup(expr, 1) : parseSelect(expr) || (valueType === 'number' ? parseCalc(expr) : null));
+  // 시간 합치기 — add(mul(태그, 숫자) | 태그, …). 태그만 더한 식은 계산(더하기)으로 읽힌다
+  function parseTime(n) {
+    if (!n || n.op !== 'add' || !Array.isArray(n.args) || n.args.length < 2 || n.args.length > TIME_MAX) return null;
+    const parts = n.args.map((x) => {
+      if (isTag(x)) return { tag: String(x.tag), k: 1 };
+      const a = x && x.op === 'mul' && Array.isArray(x.args) && x.args.length === 2 ? x.args : null;
+      return a && isTag(a[0]) && isVal(a[1]) && typeof a[1].value === 'number' ? { tag: String(a[0].tag), k: a[1].value } : null;
+    });
+    return parts.every(Boolean) ? { time: true, parts } : null;
+  }
+  const parse = (expr, valueType) => (valueType === 'bool' ? parseGroup(expr, 1)
+    : parseSelect(expr) || (valueType === 'number' ? parseCalc(expr) || parseTime(expr) : null));
 
   // ---- 빌더 -----------------------------------------------------------------
   // opts: { tags(전체 태그), selfId(편집 중인 태그 — 자기 자신은 고를 수 없음), valueType, expr(없으면 새 식), onChange() }
@@ -144,7 +159,9 @@
       : { rows: [{ g: one(newCond()), value: valueType === 'number' ? 1 : '' }], def: valueType === 'number' ? 0 : '' });
     if (!model && !readonly) model = fresh();
     const freshCalc = () => ({ calc: 'sub', args: [{ tag: firstTag() }, { tag: firstTag() }] });
-    let stash = null;   // 규칙 종류(조건 → 값 / 계산)를 오갈 때 반대쪽 내용을 잠시 보관
+    const freshTime = () => ({ time: true, parts: TIME_K.map(([k]) => ({ tag: firstTag(), k })) });
+    const kindOf = (m) => (m.calc ? 'calc' : m.time ? 'time' : 'select');
+    let stash = {};     // 규칙 종류(조건 → 값 / 계산 / 시간 합치기)를 오갈 때 다른 쪽 내용을 잠시 보관
 
     // 경로("1.0")로 조건·묶음 찾기 — 묶음: items의 번호. 선택형은 첫 번호가 줄(rows), 그다음이 줄 안의 조건
     const at = (path) => {
@@ -245,14 +262,36 @@
         ${m.args.length < def[3] ? '<div class="cb-add"><button type="button" data-aadd>+ 값</button></div>' : ''}
       </div>`;
     };
-    const kindHtml = () => (valueType !== 'number' ? '' : `<div class="cb-kind cb-modes">${[['select', '조건 → 값'], ['calc', '계산 (더하기·평균 등)']].map(([v, l]) =>
-      `<label><input type="radio" name="cb-kind" data-kind value="${v}"${(model.calc ? 'calc' : 'select') === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`);
+    // 시간 합치기 — 줄: 자리(시·분·초·직접 입력) · 장비 · 태그 · 배수(직접 입력일 때만)
+    const timeHtml = (m) => {
+      const row = (a, i) => {
+        const t = byId.get(a.tag);
+        const dk = t ? devKey(t) : (groups[0] ? groups[0].key : '');
+        const g = groups.find((x) => x.key === dk) || { tags: [] };
+        const custom = a.custom || !TIME_K.some(([k]) => k === a.k);
+        const missing = a.tag && !t ? opt(a.tag, `${a.tag} (없는 태그)`, a.tag) : '';
+        return `<div class="cb-row cb-trow${a.tag && !t ? ' bad' : ''}" data-tpart="${i}">
+          <select data-tk title="자리">${TIME_K.map(([k, l]) => opt(k, l, custom ? 'x' : a.k)).join('')}${opt('x', '직접 입력 (×)', custom ? 'x' : '')}</select>
+          <select data-tdev title="장비">${groups.map((x) => opt(x.key, x.name, dk)).join('')}</select>
+          <select data-ttag title="태그">${missing}${g.tags.map((x) => opt(x.id, x.name ? `${x.id} — ${x.name}` : x.id, a.tag)).join('')}</select>
+          ${custom ? `<input data-tmul value="${esc(fmtValue(a.k))}" placeholder="배수" title="곱할 수" inputmode="decimal" spellcheck="false">` : '<span></span>'}
+          ${m.parts.length > 2 ? X('data-trm', '줄 지우기') : '<span></span>'}
+        </div>`;
+      };
+      return `<div class="cb-group">
+        <div class="cb-row cb-trow cb-colhead"><span>자리</span><span>장비</span><span>태그</span><span></span><span></span></div>
+        ${m.parts.map(row).join('')}
+        ${m.parts.length < TIME_MAX ? '<div class="cb-add"><button type="button" data-tadd>+ 줄</button></div>' : ''}
+      </div>`;
+    };
+    const kindHtml = () => (valueType !== 'number' ? '' : `<div class="cb-kind cb-modes">${[['select', '조건 → 값'], ['calc', '계산 (더하기·평균 등)'], ['time', '시간 합치기']].map(([v, l]) =>
+      `<label><input type="radio" name="cb-kind" data-kind value="${v}"${kindOf(model) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`);
 
     const render = () => {
       root.innerHTML = readonly
         ? `<div class="cb-ro">이 식은 조건 빌더로 편집할 수 없는 모양입니다. 내용은 그대로 유지됩니다.<code>${esc(R.exprText(opts.expr))}</code></div>`
-        : `<div class="cb-sec">규칙 <small>${valueType === 'bool' ? '참이 되는 조건' : model.calc ? '값들을 계산한 결과' : '위에서부터 처음 맞는 줄의 결과 값'}</small></div>`
-          + kindHtml() + (valueType === 'bool' ? groupHtml(model, '', 1) : model.calc ? calcHtml(model) : selectHtml(model));
+        : `<div class="cb-sec">규칙 <small>${valueType === 'bool' ? '참이 되는 조건' : model.calc ? '값들을 계산한 결과' : model.time ? '시·분·초 태그를 초로 합친 값' : '위에서부터 처음 맞는 줄의 결과 값'}</small></div>`
+          + kindHtml() + (valueType === 'bool' ? groupHtml(model, '', 1) : model.calc ? calcHtml(model) : model.time ? timeHtml(model) : selectHtml(model));
     };
     const changed = (redraw) => { if (redraw) render(); if (opts.onChange) opts.onChange(); };
     const val = (s) => (valueType === 'number' ? (s.trim() !== '' && Number.isFinite(Number(s)) ? Number(s) : s) : valueType === 'string' ? s : parseValue(s));
@@ -260,9 +299,18 @@
     root.addEventListener('change', (e) => {
       if (readonly) return;
       const t = e.target, row = t.closest('[data-path]');
-      if (t.dataset.kind !== undefined) {           // 규칙 종류: 조건 → 값 / 계산
-        const next = stash || (t.value === 'calc' ? freshCalc() : fresh());
-        stash = model; model = next;
+      if (t.dataset.kind !== undefined) {           // 규칙 종류: 조건 → 값 / 계산 / 시간 합치기
+        stash[kindOf(model)] = model;
+        model = stash[t.value] || (t.value === 'calc' ? freshCalc() : t.value === 'time' ? freshTime() : fresh());
+        return changed(true);
+      }
+      const trow = t.closest('[data-tpart]');
+      if (trow && model.time) {
+        const a = model.parts[Number(trow.dataset.tpart)];
+        if (t.dataset.tk !== undefined) { if (t.value === 'x') a.custom = true; else { delete a.custom; a.k = Number(t.value); } }
+        else if (t.dataset.tdev !== undefined) { const g = groups.find((x) => x.key === t.value); a.tag = g && g.tags[0] ? g.tags[0].id : ''; }
+        else if (t.dataset.ttag !== undefined) a.tag = t.value;
+        else return;
         return changed(true);
       }
       if (t.dataset.kop !== undefined) {            // 연산을 바꾸면 값 개수를 그 연산에 맞춘다
@@ -313,6 +361,11 @@
         model.args[Number(t.closest('[data-arg]').dataset.arg)].value = s !== '' && Number.isFinite(Number(s)) ? Number(s) : s;
         return changed(false);
       }
+      if (t.dataset.tmul !== undefined && model.time) {
+        const x = t.value.trim();
+        model.parts[Number(t.closest('[data-tpart]').dataset.tpart)].k = x !== '' && Number.isFinite(Number(x)) ? Number(x) : x;
+        return changed(false);
+      }
       if (t.dataset.rv !== undefined) { model.rows[Number(t.closest('[data-row]').dataset.row)].value = val(t.value); return changed(false); }
       if (t.dataset.rdef !== undefined) { model.def = val(t.value); return changed(false); }
       if (!row) return;
@@ -331,6 +384,8 @@
       const row = b.closest('[data-path]');
       if (b.dataset.aadd !== undefined && model.calc) { model.args.push({ tag: firstTag() }); return changed(true); }
       if (b.dataset.arm !== undefined && model.calc) { model.args.splice(Number(b.closest('[data-arg]').dataset.arg), 1); return changed(true); }
+      if (b.dataset.tadd !== undefined && model.time) { model.parts.push({ tag: firstTag(), k: 1 }); return changed(true); }
+      if (b.dataset.trm !== undefined && model.time) { model.parts.splice(Number(b.closest('[data-tpart]').dataset.tpart), 1); return changed(true); }
       if (b.dataset.cadd !== undefined) { at(b.closest('[data-row]').dataset.row).items.push(newCond()); return changed(true); }
       if (b.dataset.vkind !== undefined && row) {   // 값 ↔ 다른 태그
         const c = at(row.dataset.path);
@@ -370,7 +425,7 @@
 
     return {
       readonly,
-      getExpr: () => (readonly ? opts.expr : valueType === 'bool' ? groupAst(model) : model.calc ? calcAst(model) : selectAst(model)),
+      getExpr: () => (readonly ? opts.expr : valueType === 'bool' ? groupAst(model) : model.calc ? calcAst(model) : model.time ? timeAst(model) : selectAst(model)),
       validate() {
         if (readonly) return null;
         if (valueType === 'bool') return groupError(model);
@@ -378,6 +433,14 @@
           for (const a of model.args) {
             if (a.tag !== undefined) { if (!a.tag) return '태그를 고르지 않은 값이 있습니다.'; if (!byId.has(a.tag)) return `없는 태그 "${a.tag}"를 쓰는 값이 있습니다.`; }
             else if (typeof a.value !== 'number') return '계산에 쓰는 값은 숫자로 입력하세요.';
+          }
+          return null;
+        }
+        if (model.time) {
+          for (const a of model.parts) {
+            if (!a.tag) return '태그를 고르지 않은 줄이 있습니다.';
+            if (!byId.has(a.tag)) return `없는 태그 "${a.tag}"를 쓰는 줄이 있습니다.`;
+            if (typeof a.k !== 'number') return '직접 입력한 배수는 숫자로 입력하세요.';
           }
           return null;
         }
@@ -391,9 +454,9 @@
       // 값 형식을 바꾸면 규칙을 새로 시작(참/거짓 ↔ 숫자·글자는 모양이 다름). 숫자 ↔ 글자는 줄을 유지
       setValueType(vt) {
         if (readonly || vt === valueType) return;
-        const keep = valueType !== 'bool' && vt !== 'bool' && !model.calc;   // 계산은 숫자 형식에만 있다
+        const keep = valueType !== 'bool' && vt !== 'bool' && !model.calc && !model.time;   // 계산·시간 합치기는 숫자 형식에만 있다
         valueType = vt;
-        stash = null;
+        stash = {};
         if (!keep) model = fresh();
         else { for (const r of model.rows) r.value = val(fmtValue(r.value)); model.def = val(fmtValue(model.def)); }
         render();

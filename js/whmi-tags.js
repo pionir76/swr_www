@@ -29,10 +29,11 @@
   const TYPE_NAME = {
     label: '텍스트', rect: '사각형', numeric: '숫자 표시', input: '숫자 입력', lamp: '램프', bar: '바 게이지',
     gauge: '원형 게이지', tank: '탱크', button: '버튼', switch: '스위치', selector: '셀렉터', screenlink: '화면 이동',
-    image: '이미지', status: '상태 표시',
+    image: '이미지', status: '상태 표시', time: '시간',
   };   // 점검 단계마다 최소 표시 시간(실제 작업은 수 ms — 진행이 보이도록 약간의 연출)
   const WRITE_TYPES = ['button', 'switch', 'input', 'selector'];
   const STATIC_TYPES = ['rect', 'label', 'screenlink', 'image'];
+  const SLOT_TYPES = ['time'];   // 태그를 속성 폼의 "연결"에서 여러 개 고르는 위젯(w.tag를 쓰지 않음)
   // 동작 조건(위젯 필드) — 점검·사용처에서 같이 다룬다
   const COND_KEYS = [['visibleWhen', '보이기'], ['enableWhen', '조작 허용'], ['activeWhen', '켜짐 상태']];
 
@@ -41,6 +42,7 @@
     const out = [];
     if (w.tag) out.push({ id: w.tag, role: null });
     if (w.writeTag) out.push({ id: w.writeTag, role: '쓰기' });
+    for (const s of window.WHMI.slotTags(w)) out.push({ id: s.id, role: s.label });   // 시간 위젯의 시·분·초 태그
     for (const [k, label] of COND_KEYS) {
       const c = window.WHMI.rules.normalize(w[k]);
       if (c && c.tag) out.push({ id: c.tag, role: `${label} 조건` });
@@ -172,13 +174,19 @@
         ? `쓰기 위젯인데 ${w.writeTag ? '쓰기 태그' : '태그'} '${t.id}'가 읽기 전용이라 동작하지 않습니다` : null;
     }],
     ['error', (w, { tags }) => (w.writeTag && !tags.has(w.writeTag) ? `정의되지 않은 쓰기 태그 '${w.writeTag}'를 씁니다` : null)],
+    // 태그를 여러 개 연결하는 위젯(시간): 자리마다 정의 여부, 하나도 연결하지 않음
+    ['error', (w, { tags }) => {
+      const bad = window.WHMI.slotTags(w).filter((s) => !tags.has(s.id));
+      return bad.length ? `정의되지 않은 태그를 씁니다: ${bad.map((s) => `${s.label} '${s.id}'`).join(', ')}` : null;
+    }],
+    ['warn', (w) => (SLOT_TYPES.includes(w.type) && !window.WHMI.slotTags(w).length ? '태그가 연결되지 않아 값이 표시되지 않습니다' : null)],
     ['error', (w, { data }) => {
       if (w.type !== 'screenlink') return null;
       const sid = w.props && w.props.screen;
       return !sid ? '이동할 화면이 지정되지 않았습니다' : !data.projectScreens.has(sid) ? `이동할 화면 '${sid}'가 없습니다` : null;
     }],
     // 태그 없는 램프는 켜짐 상태 조건만으로 동작하므로 제외
-    ['warn', (w) => (!STATIC_TYPES.includes(w.type) && !w.tag && !(w.type === 'lamp' && w.activeWhen) ? '태그가 지정되지 않아 값이 표시되지 않습니다' : null)],
+    ['warn', (w) => (!STATIC_TYPES.includes(w.type) && !SLOT_TYPES.includes(w.type) && !w.tag && !(w.type === 'lamp' && w.activeWhen) ? '태그가 지정되지 않아 값이 표시되지 않습니다' : null)],
     ['error', (w) => (w.type === 'button' && ((w.props && w.props.action) || 'set') === 'set' && (w.props == null || w.props.value == null)
       ? '값 쓰기 버튼인데 쓸 값이 지정되지 않아 눌러도 아무것도 쓰지 않습니다' : null)],
   ];

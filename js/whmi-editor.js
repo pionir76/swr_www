@@ -10,12 +10,12 @@
   const TYPE_LABEL = {
     label: '텍스트', rect: '사각형', numeric: '숫자 표시', input: '숫자 입력',
     lamp: '램프', bar: '바 게이지', gauge: '원형 게이지', tank: '탱크',
-    button: '버튼', switch: '스위치', selector: '셀렉터', screenlink: '화면 이동', image: '이미지', status: '상태 표시',
+    button: '버튼', switch: '스위치', selector: '셀렉터', screenlink: '화면 이동', image: '이미지', status: '상태 표시', time: '시간',
   };
   // 위젯 목록 묶음(순서 그대로 표시). 여기 없는 타입은 "기타"로
   const PALETTE_GROUPS = [
     ['꾸미기', ['label', 'rect', 'image']],
-    ['표시', ['numeric', 'lamp', 'status', 'bar', 'gauge', 'tank']],
+    ['표시', ['numeric', 'time', 'lamp', 'status', 'bar', 'gauge', 'tank']],
     ['조작', ['input', 'button', 'switch', 'selector']],
     ['이동', ['screenlink']],
   ];
@@ -26,6 +26,7 @@
     image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/>',
     numeric: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7.8 10l1.6-1.2v6.4M12.6 10c.4-1.3 3.6-1.4 3.6.6 0 1.6-3.6 2.8-3.6 4.6h3.8"/>',
     input: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M6.5 12h5M15.5 9v6M14 9h3M14 15h3"/>',
+    time: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
     lamp: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
     status: '<rect x="3" y="6.5" width="18" height="11" rx="3"/><circle cx="7.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M11 12h6.5"/>',
     bar: '<rect x="3" y="9" width="18" height="6" rx="2"/><rect x="4.6" y="10.6" width="8.5" height="2.8" rx="1" fill="currentColor" stroke="none"/>',
@@ -43,6 +44,7 @@
     label:      { w: 160, h: 28, props: { text: '텍스트' } },
     rect:       { w: 240, h: 160 },
     numeric:    { w: 160, h: 50 },
+    time:       { w: 200, h: 50 },
     input:      { w: 160, h: 44 },
     lamp:       { w: 140, h: 36, props: { text: '램프' } },
     bar:        { w: 250, h: 36, props: { orientation: 'h' } },
@@ -80,7 +82,7 @@
   const NO_DEV = 'none';
   const CALC_DEV = 'calc';   // 태그 고르기에서 로직 태그 묶음
   const PARAM_DEV = 'param'; // 태그 고르기에서 설정값 태그 묶음(쓰기 가능)
-  const NO_TAG_TYPES = ['rect', 'screenlink', 'image'];     // 고정 위젯 — 값을 받지 않으므로 tag 칸 없음(동작 조건은 사용 가능)
+  const NO_TAG_TYPES = ['rect', 'screenlink', 'image', 'time'];   // tag 칸 없음 — 고정 위젯(값을 받지 않음), 시간(속성 폼의 "연결"에서 태그를 고름)
   const WRITE_TYPES = ['input', 'button', 'switch', 'selector'];   // 쓰기 위젯 — 쓰기 태그(writeTag) 칸                    // 태그 고르기: 소스 장비를 모르는 태그 묶음
   const KEEP = '__keep__';                  // 태그 고르기: 다른 장비 태그가 연결된 상태(선택 전)              // 기본 애니메이션이 없는 위젯에서 "사용"을 켤 때 시간
   const DRAFT_DELAY_MS = 400;               // 임시 저장(localStorage) 지연
@@ -2015,6 +2017,9 @@
               `<button class="ed-btn" type="button" data-img="pick">파일 선택…</button>` +
               `<button class="ed-btn" type="button" data-img="clear">지우기</button>` +
               `<input type="file" accept="image/*" data-imgfile hidden></div>`;
+          case 'tag':
+            return `<div class="ed-tagpick"><select data-tagdev="p" title="장비"></select><select data-p="${k}" title="태그"></select>` +
+              '<button type="button" class="ed-tagcfg" data-tagcfg="" title="이 태그의 설정 열기" disabled>⚙</button></div>';
           case 'cond':
             return `<div class="ed-cond" data-cond="${k}">` +
               `<select data-cm><option value="">${esc(f.none)}</option><option value="on">조건 지정</option></select>` +
@@ -2077,6 +2082,12 @@
         box.classList.toggle('is-mixed', mixed);
         if (f.type === 'cond') {
           this.syncCond(box, f, ws);
+          continue;
+        }
+        if (f.type === 'tag') {
+          // 여러 개를 골랐는데 서로 다르면 연결 없음처럼 보이고, 고르면 모두 같은 태그가 된다
+          const sel = box.querySelector('[data-p]');
+          if (sel !== active && sel.previousElementSibling !== active) this.fillTagPicker(sel, mixed ? null : cur || null, 'slot');
           continue;
         }
         if (f.type === 'bits') {
@@ -2266,7 +2277,7 @@
 
     // tagSel 바로 앞의 장비 선택 상자와 함께 채운다.
     //  tagId    현재 연결된 태그(없으면 null)    isWidget  true: 위젯 tag(없음 + 새 태그…) / 'cond': 동작 조건(태그 필수)
-    //                                             / 'write': 쓰기 태그(첫 항목 "표시 태그와 같음")
+    //                                             / 'write': 쓰기 태그(첫 항목 "표시 태그와 같음") / 'slot': 속성 폼의 태그 칸(없음)
     //  devKey   보여 줄 장비(생략 시 태그의 장비 → 마지막으로 고른 장비 → 첫 장비)
     fillTagPicker(tagSel, tagId, isWidget, devKey) {
       const devSel = tagSel.previousElementSibling;
@@ -2300,6 +2311,7 @@
       if (!w) return;
       if (devSel.dataset.tagdev === 'f') this.fillTagPicker(tagSel, w.tag, true, devSel.value);
       else if (devSel.dataset.tagdev === 'w') this.fillTagPicker(tagSel, w.writeTag || null, 'write', devSel.value);
+      else if (devSel.dataset.tagdev === 'p') this.fillTagPicker(tagSel, (w.props && w.props[tagSel.dataset.p]) || null, 'slot', devSel.value);
       else {
         const c = window.WHMI.rules.normalize(w[devSel.closest('.ed-cond').dataset.cond]);
         this.fillTagPicker(tagSel, c ? c.tag : null, 'cond', devSel.value);
@@ -2538,6 +2550,7 @@
           v = el.value === '' ? undefined : typeof def === 'number' || f.numeric ? Number(el.value) : el.value;
           break;
         case 'screen': if (el.value === MIXED) return; v = raw || undefined; break;
+        case 'tag': if (el.value === KEEP) return; v = el.value || undefined; break;
         case 'num': case 'optnum': {
           if (raw === '') { v = undefined; break; }
           const n = Number(raw);

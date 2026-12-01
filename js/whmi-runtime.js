@@ -178,6 +178,51 @@
     },
   };
   WHMI.raw = RAW;
+
+  // ---- 시간 글자 ↔ 초 — 시간 위젯(hmi-widgets.md "time") ---------------------------------
+  // 모양 timePattern "ms"(분:초) | "hm"(시:분) | "hms"(시:분:초), 구분 timeSep "colon"(01:35) | "letter"(01M35S).
+  // 첫 칸은 timeDigits 자리까지 0을 채우고 넘치면 그대로 늘어난다(6000초 → 100:00).
+  const TIME = {
+    fields: (p) => (p.timePattern === 'hms' ? 3 : 2),
+    hint: (p) => ({ ms: '분:초', hm: '시:분', hms: '시:분:초' }[p.timePattern] || '시:분:초'),
+    // 값이 없을 때(불량·연결 없음) 보일 글자 — 모양과 같은 칸 수
+    blank: (p) => (p.timePattern === 'hms' ? '--:--:--' : '--:--'),
+    // 초 → 글자. 음수는 negText(있으면) 또는 "-00:00:01"
+    format(sec, p) {
+      if (sec == null || !Number.isFinite(Number(sec))) return TIME.blank(p);
+      const n = Math.round(Number(sec));
+      if (n < 0) return p.negText ? String(p.negText) : `-${TIME.format(-n, p)}`;
+      const z = (x, d = 2) => String(x).padStart(d, '0');
+      const d = Math.max(1, Math.min(6, Number(p.timeDigits) || 2));
+      const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60);
+      const parts = p.timePattern === 'ms' ? [[z(Math.floor(n / 60), d), 'M'], [z(n % 60), 'S']]
+        : p.timePattern === 'hm' ? [[z(h, d), 'H'], [z(m), 'M']]
+        : [[z(h, d), 'H'], [z(m), 'M'], [z(n % 60), 'S']];
+      return p.timeSep === 'letter' ? parts.map(([v, u]) => v + u).join('') : parts.map(([v]) => v).join(':');
+    },
+    // 글자 → 초. "1:35"처럼 콜론으로, 콜론이 없으면 모양의 마지막 칸으로 읽는다.
+    // 음의 정수("-1")는 특수 값으로 그대로 통과. 읽을 수 없으면 null
+    parse(str, p) {
+      const s = String(str).trim();
+      if (/^-\d+$/.test(s)) return Number(s);
+      const parts = s.split(':').map((x) => x.trim());
+      if (!parts.length || parts.length > TIME.fields(p) || !parts.every((x) => /^\d+$/.test(x))) return null;
+      const n = parts.map(Number);
+      if (n.slice(1).some((x) => x > 59)) return null;          // 첫 칸이 아닌 칸은 0~59
+      while (n.length < TIME.fields(p)) n.unshift(0);
+      return p.timePattern === 'ms' ? n[0] * 60 + n[1] : p.timePattern === 'hm' ? n[0] * 3600 + n[1] * 60 : n[0] * 3600 + n[1] * 60 + n[2];
+    },
+  };
+  WHMI.time = TIME;
+
+  // 태그를 여러 개 연결하는 위젯(구현의 tagSlots(p) → [[속성 이름, 표시 이름]])의 지금 연결 —
+  // 실행 화면의 값 갱신, 태그 관리의 사용처·점검이 함께 쓴다. → [{ key, label, id }] (연결된 자리만)
+  WHMI.slotTags = (w) => {
+    const impl = registry[w.type];
+    if (!impl || !impl.tagSlots) return [];
+    const p = Object.assign({}, impl.defaults, w.props);
+    return impl.tagSlots(p).map(([key, label]) => ({ key, label, id: p[key] })).filter((x) => x.id);
+  };
   WHMI.SCALE_TYPES = new Set(['gauge', 'tank', 'bar']);   // 눈금 범위(min/max)를 위젯에서 덮어쓸 수 있는 타입
 
   // swr_web 백엔드의 HMI 태그 API(referencs/api-spec.md §14) 전용 데이터소스.
@@ -248,14 +293,19 @@
     });
   }
 
-  function inputDialog({ title, value, min, max, decimals, unit }) {
+  // time: 시간 위젯의 모양 속성 — 있으면 "01:35" 모양으로 입력받고 값(value·min·max·결과)은 초다.
+  // min/max가 null이면 그쪽 제한 없음. validate(v) → 오류 문구 | null (위젯이 더하는 검사)
+  function inputDialog({ title, value, min, max, decimals, unit, time, validate }) {
     return new Promise((resolve) => {
       // 부동소수점 오차(예: 121 * 0.1 = 12.100000000000001) 그대로 넣지 않도록 decimals로 반올림.
       // numeric/gauge 등 표시 위젯은 fmt()에서 이미 이렇게 하고 있는데, 입력창 초기값만 빠져 있었다.
-      const initial = value == null ? '' : Number(value).toFixed(decimals);
+      const show = (x) => (time ? (x < 0 ? String(x) : TIME.format(x, { ...time, timeSep: 'colon', negText: '' })) : String(x));
+      const initial = value == null ? '' : time ? show(Number(value)) : Number(value).toFixed(decimals);
+      const range = min != null && max != null ? `범위 ${show(min)} ~ ${show(max)}` : min != null ? `${show(min)} 이상` : max != null ? `${show(max)} 이하` : '';
       const d = dlg.open(`<p>${esc(title)}</p>
-        <input type="number" step="any" value="${initial}">
-        <div class="dlg-hint">범위 ${min} ~ ${max} ${esc(unit || '')}</div>
+        ${time ? `<input type="text" inputmode="numeric" spellcheck="false" autocomplete="off" value="${esc(initial)}">`
+    : `<input type="number" step="any" value="${initial}">`}
+        <div class="dlg-hint">${range} ${time ? `(${TIME.hint(time)})` : esc(unit || '')}</div>
         <div class="dlg-err"></div>
         <div class="dlg-btns"><button data-r="0">취소</button><button data-r="1" class="primary">확인</button></div>`);
       const input = d.querySelector('input');
@@ -263,11 +313,16 @@
       input.focus();
       input.select();
       const submit = () => {
-        const v = Number(input.value);
-        if (input.value.trim() === '' || !Number.isFinite(v)) { err.textContent = '숫자를 입력하세요.'; return; }
-        if (v < min || v > max) { err.textContent = `${min} ~ ${max} 범위를 벗어났습니다.`; return; }
+        const v = time ? TIME.parse(input.value, time) : Number(input.value);
+        if (input.value.trim() === '' || v == null || !Number.isFinite(v)) {
+          err.textContent = time ? `${TIME.hint(time)} 모양으로 입력하세요. 예: ${show(95)}` : '숫자를 입력하세요.';
+          return;
+        }
+        if ((min != null && v < min) || (max != null && v > max)) { err.textContent = `${range.replace(/^범위 /, '')} 범위를 벗어났습니다.`; return; }
+        const msg = validate && validate(v);
+        if (msg) { err.textContent = msg; return; }
         dlg.close();
-        resolve(Number(v.toFixed(decimals)));
+        resolve(time ? v : Number(v.toFixed(decimals)));
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') submit();
@@ -320,6 +375,7 @@
         defs,
         tag: (id) => this.tags[id],
         write: (w, v, confirmMsg) => this.write(w, v, confirmMsg),
+        writeMany: (w, pairs, confirmMsg) => this.writeMany(w, pairs, confirmMsg),
         inputDialog,
         goto: (screenId) => this.nav.goto && this.nav.goto(screenId),
         popup: (screenId) => (this.nav.popup ? this.nav.popup(screenId) : this.nav.goto && this.nav.goto(screenId)),
@@ -333,6 +389,11 @@
         for (const t of WHMI.rules.tagsOf(w.visibleWhen, w.enableWhen, w.activeWhen)) this.extraPollTags.add(t);
         // 쓰기 태그(표시와 다른 곳에 쓰는 위젯, 예: NSP 표시 / TSP 쓰기) — 쓰기 권한·통신 상태를 알아야 하므로 폴링
         if (w.writeTag) this.extraPollTags.add(w.writeTag);
+        // 태그를 여러 개 연결하는 위젯(시간)의 자리 태그
+        for (const s of WHMI.slotTags(w)) {
+          if (!this.tags[s.id]) console.warn(`[whmi] 정의되지 않은 태그: ${s.id} (${w.id} ${s.label})`);
+          this.extraPollTags.add(s.id);
+        }
         const { g, p, inst } = drawWidget(root, w, ctx);
         const item = { w, p, inst, g };
         this.items.push(item);
@@ -366,9 +427,10 @@
       g.classList.toggle('w-hidden', !st.visible);
       // 자기 태그가 없어도 켜짐 상태 조건이 있으면(예: 태그 없는 램프가 다른 태그로 켜짐) 갱신 —
       // 이때 값·품질은 조건 태그의 것을 쓴다(조건 태그가 통신 불량이면 흐리게)
+      const multi = registry[w.type] && registry[w.type].tagSlots;
       const src = w.tag || (st.active !== undefined && WHMI.rules.normalize(w.activeWhen).tag);
-      if (!inst.update || !src) return;
-      const info = this.info(w, p, this.values[src], st);
+      if (!inst.update || (!src && !multi)) return;
+      const info = multi ? this.slotInfo(w, p, st) : this.info(w, p, this.values[src], st);
       if (!initial) {
         // bad: 흐리게+값 자리 대체(기존). normal: 값은 그대로 두고 연한 경고 표시만(§2.2).
         g.classList.toggle('q-bad', info.quality === 'bad');
@@ -411,6 +473,18 @@
       };
     }
 
+    // 태그를 여러 개 연결하는 위젯이 보는 값 정보 — 자리마다 info()와 같은 모양(slots[속성 이름]).
+    // 품질은 가장 나쁜 자리 기준(하나라도 불량이면 불량), 쓰기는 연결한 태그가 모두 쓰기 가능할 때만.
+    // 연결한 태그가 없으면 불량으로 본다
+    slotInfo(w, p, st) {
+      const slots = {};
+      const list = WHMI.slotTags(w);
+      for (const s of list) slots[s.key] = Object.assign(this.info({ ...w, tag: s.id, writeTag: undefined }, p, this.values[s.id], st), { label: s.label, id: s.id });
+      const all = Object.values(slots);
+      const quality = !all.length || all.some((x) => x.quality === 'bad') ? 'bad' : all.some((x) => x.quality === 'normal') ? 'normal' : 'good';
+      return { slots, ok: quality !== 'bad', quality, writable: all.length > 0 && all.every((x) => x.writable), active: st.active };
+    }
+
     apply(values) {
       // 1단계: this.values부터 전부 최신화 — enableWhen이 다른 위젯의 태그를 참조할 때
       // Map 순회 순서에 따라 한 틱 묵은 값을 보는 일이 없도록, update() 호출 전에
@@ -435,6 +509,22 @@
         this.status('err', `통신 오류: ${e.message}`);
       }
       this.timer = setTimeout(() => this.poll(), this.source.pollMs);
+    }
+
+    // 여러 태그에 차례로 쓰기(시간 위젯의 시·분·초) — pairs: [[태그 id, 값]]. 확인은 한 번, 하나라도
+    // 쓸 수 없으면 아무것도 쓰지 않는다. 쓰는 도중 실패하면 거기서 멈춘다(앞의 것은 이미 쓰였다)
+    async writeMany(w, pairs, confirmMsg) {
+      if (!pairs.length) return;
+      const bad = pairs.find(([id]) => !this.tags[id] || (this.values[id]?.access ?? this.tags[id].access) !== 'rw');
+      if (bad || !this.states(w).enabled) { this.status('err', `쓰기 불가 태그: ${bad ? bad[0] : w.id}`); return; }
+      if (confirmMsg && !(await confirmDialog(confirmMsg))) return;
+      let cur = null;
+      try {
+        for (const [id, v] of pairs) { cur = id; await this.source.write(id, v); }
+      } catch (e) {
+        this.status('err', `쓰기 실패 (${cur}): ${e.message}`);
+      }
+      this.poll(); // 쓰기 결과를 바로 반영(일부만 쓰였을 때도)
     }
 
     async write(w, v, confirmMsg) {

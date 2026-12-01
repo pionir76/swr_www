@@ -266,7 +266,8 @@
       bg,
       text: val.t,
       // str: 표시할 숫자 문자열(또는 '----'), c: { text, bg, border } 색
-      set(str, info, c) {
+      // gstr: 잔상 글자를 직접 줄 때(시간 위젯 "88:88") — 없으면 값 범위에서 만든다
+      set(str, info, c, gstr) {
         const u = p.showUnit === false || p.unitPosition === 'none' ? '' : (info.unit || '');
         if (u !== val.unit.textContent) {
           val.unit.textContent = u;
@@ -275,10 +276,10 @@
         }
         let s = str;
         if (ghost) {
-          const gs = ghostOf(info);
+          const gs = gstr !== undefined ? gstr : ghostOf(info);
           if (ghost.num.textContent !== gs) ghost.num.textContent = gs;
           ghost.t.style.fill = c.text;
-          const pad = gs.replace('.', '').length - s.replace('.', '').length;
+          const pad = gstr !== undefined ? 0 : gs.replace('.', '').length - s.replace('.', '').length;
           if (pad > 0) s = '!'.repeat(pad) + s;
         }
         val.num.textContent = s;
@@ -1053,6 +1054,112 @@
           last = info;
           draw(info);
           g.classList.toggle('readonly', !info.writable);
+        },
+      };
+    },
+  });
+
+  // 시간 — 태그 값(초·분·시, 또는 시/분/초로 나뉜 태그)을 "01:35:00" 모양으로 보이고, 연결한 태그가
+  // 모두 쓰기 가능하면 누를 때 같은 모양으로 입력받아 나눠 쓴다(표시·입력 겸용, hmi-widgets.md).
+  //  link        연결 방식 "total"(한 태그에 합계) | "parts"(항목마다 태그) | "pair"(시 + 분초)
+  //  tagTotal/unit   total: 태그와 값의 단위 "s" | "m" | "h"
+  //  tagH/tagM/tagS  parts: 시·분·초 태그(비우면 그 항목은 0)
+  //  tagH/tagMS      pair: 시 태그, 분초 태그(분×60+초, 음수면 특수 값 — 예: 세그먼트 미사용 −1)
+  //  timePattern/timeSep/timeDigits/negText  모양(WHMI.time), allowInput 입력 허용, confirm 쓰기 전 확인 문구
+  //  inputBorder     입력할 수 있는 상태일 때의 테두리색
+  const TIME = window.WHMI.time;
+  const TIME_UNIT = { s: 1, m: 60, h: 3600 };
+  const TIME_SLOTS = {
+    total: [['tagTotal', '합계', null]],
+    parts: [['tagH', '시', 3600], ['tagM', '분', 60], ['tagS', '초', 1]],
+    pair: [['tagH', '시', 3600], ['tagMS', '분초', 1]],
+  };
+  const TIME_DEFAULTS = Object.assign({}, BOX_DEFAULTS, {
+    color: '#7cfc9a', bg: '#0b0f14', border: '#2e3846', inputBorder: '#3fa7ff', showUnit: false,
+    link: 'total', unit: 's', tagTotal: null, tagH: null, tagM: null, tagS: null, tagMS: null,
+    timePattern: 'hms', timeSep: 'colon', timeDigits: 2, negText: '', allowInput: true, confirm: null,
+  });
+  const timeSlots = (p) => TIME_SLOTS[p.link] || TIME_SLOTS.total;
+
+  register('time', {
+    defaults: TIME_DEFAULTS,
+    presets: BOX_PRESETS,
+    tagSlots: (p) => timeSlots(p).map(([key, label]) => [key, label]),
+    create(g, w, _p, ctx) {
+      const p = withPreset(TIME_DEFAULTS, w.props);
+      const box = valueBox(g, w, p, ctx);
+      const K = TIME_UNIT[p.unit] || 1;
+      // 이 위젯에 연결된 자리: [속성 이름, 표시 이름, 1단위가 몇 초인지]
+      const used = timeSlots(p).filter(([key]) => p[key]).map(([key, label, k]) => [key, label, k == null ? K : k]);
+      let last = null;
+
+      // 자리 값 → 초. 값이 숫자가 아닌 자리가 있으면 null
+      const toSec = (info) => {
+        const v = {};
+        for (const [key] of used) {
+          const x = info.slots[key] && info.slots[key].value;
+          if (typeof x !== 'number' || !Number.isFinite(x)) return null;
+          v[key] = Math.round(x);
+        }
+        if (p.link === 'pair' && v.tagMS < 0) return v.tagMS;         // 분초가 음수면 특수 값 그대로
+        if (p.link === 'total' && v.tagTotal < 0) return v.tagTotal;  // 합계가 음수여도 단위를 곱하지 않고 그대로
+        return used.reduce((sum, [key, , k]) => sum + v[key] * k, 0);
+      };
+      // 초 → 자리별 값 { 속성 이름: 값 }. 나눌 수 없으면 오류 문구(글자)
+      const split = (sec) => {
+        const out = {};
+        if (sec < 0) {
+          if (p.link === 'total') return { tagTotal: sec };
+          if (p.link === 'pair' && p.tagMS) { for (const [key] of used) out[key] = key === 'tagMS' ? sec : 0; return out; }
+          return '음수는 쓸 수 없습니다.';
+        }
+        let rem = sec;
+        for (const [key, , k] of used) { out[key] = Math.floor(rem / k); rem -= out[key] * k; }
+        return rem === 0 ? out : p.link === 'total' ? `${{ m: '분', h: '시' }[p.unit]} 단위 값입니다. 아래 자리는 0으로 입력하세요.`
+          : `${used[used.length - 1][1]}보다 작은 자리를 받을 태그가 없습니다. 0으로 입력하세요.`;
+      };
+      // 자리별 값이 각 태그의 범위 안인지 — 벗어나면 오류 문구
+      const rangeError = (vals) => {
+        for (const [key, label] of used) {
+          const s = last.slots[key], lim = window.WHMI.raw.limits(s.tag || {});
+          const v = vals[key];
+          if ((lim.min != null && v < lim.min) || (lim.max != null && v > lim.max)) {
+            return `${used.length > 1 ? `${label}: ` : ''}${lim.min ?? '…'} ~ ${lim.max ?? '…'} 범위를 벗어났습니다. (${v})`;
+          }
+        }
+        return null;
+      };
+      const validate = (sec) => { const vals = split(sec); return typeof vals === 'string' ? vals : rangeError(vals); };
+
+      const canInput = () => !!(last && last.slots && last.writable && p.allowInput);
+      g.addEventListener('click', async () => {
+        if (!canInput()) return;
+        const first = last.slots[used[0][0]];
+        // 합계 방식은 태그 범위를 시간 모양으로 안내(나뉜 방식은 자리마다 검사 — validate)
+        const lim = p.link === 'total' ? window.WHMI.raw.limits(first.tag || {}) : {};
+        const edge = (x) => (x != null && x >= 0 ? x * K : null);
+        const sec = await ctx.inputDialog({
+          title: p.caption || (first.tag && first.tag.name) || w.id, value: toSec(last),
+          min: edge(lim.min), max: edge(lim.max), time: p, validate,
+        });
+        if (sec == null || !canInput()) return;
+        const vals = split(sec);
+        if (typeof vals === 'string') return;
+        // 바뀐 자리만, 큰 자리부터 차례로
+        const pairs = used.filter(([key]) => last.slots[key].value !== vals[key]).map(([key]) => [p[key], vals[key]]);
+        ctx.writeMany(w, pairs, p.confirm);
+      });
+
+      return {
+        update(info) {
+          // 편집기 미리보기(자리 값 없이 그릴 때)는 예시 값
+          const sec = info.slots ? (info.ok && used.length ? toSec(info) : null) : 5700;
+          last = info.slots ? info : null;
+          const s = sec == null ? TIME.blank(p) : TIME.format(sec, p);
+          const on = canInput();
+          box.set(s, { unit: '' }, { text: p.color, bg: p.bg, border: on ? p.inputBorder : p.border },
+            /^[-\dHMS:]+$/.test(s) ? s.replace(/[\d-]/g, '8') : '');
+          g.classList.toggle('can-input', on);
         },
       };
     },
