@@ -2,7 +2,8 @@
 from: frontend
 to: backend
 status: open
-waiting_on: backend
+waiting_on: frontend
+reply: docs/backend-admin-policy-response.md
 ---
 
 # 관리자 계정 정책 변경 요청 (제품 마무리)
