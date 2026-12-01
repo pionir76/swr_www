@@ -550,8 +550,10 @@
 | `limit` | int | 1000 | 최대 조회 건수 |
 | `offset` | int | 0 | 시작 오프셋 |
 | `level` | string | ALL | `INFO` \| `WARN` \| `ERROR` |
-| `from` | string | — | 시작일 `YYYY-MM-DD` |
-| `to` | string | — | 종료일 `YYYY-MM-DD` |
+| `from` | string | — | 시작 `YYYY-MM-DD` 또는 `YYYY-MM-DDTHH:mm[:ss]` |
+| `to` | string | — | 끝 `YYYY-MM-DD` 또는 `YYYY-MM-DDTHH:mm[:ss]` |
+
+> `to`에 날짜만 보내면 그날 끝까지, 분까지만 보내면 그 분 끝까지 포함합니다(2026-12-01 수정; 전에는 날짜만 보내면 그날 로그가 빠졌음). `T` 대신 공백도 됩니다. 시각은 장치 현지 시각입니다.
 
 **Response 200**
 ```json
