@@ -26,6 +26,28 @@
 
 ---
 
+## 2026-12-01 (4차) — 제품 마무리 3단계: 오류 형식·시각·장비 한도·빌드 정보
+
+화면에서 손볼 것이 있는 항목부터 적습니다.
+
+- **장비 저장 경고 문구 (화면 작업 필요):** `PUT /api/devices/{id}`의 `warning`이 영어가 됐습니다. 대신 `warningCode`(`interval_shorter_than_poll`), `intervalMs`, `lastPollDurationMs`를 함께 내려 주니, 화면 문구는 이 값으로 만들어 주세요. 지금 화면(devices.js)은 `warning`을 그대로 붙여 보여 줍니다.
+- **오류 메시지 영어 통일:** 한국어였던 두 문구가 바뀌었습니다. `admin 계정은 삭제할 수 없습니다.` → `The admin account cannot be deleted`, `admin 계정의 status는 변경할 수 없습니다.` → `The admin account status cannot be changed`(둘 다 403).
+- **모든 오류에 본문:** 본문 없이 가던 400·401·500에 `{ "error": "..." }`가 붙습니다. 상태 코드는 그대로입니다. 대표 문구는 명세 "공통 에러 응답"에 있습니다.
+- **없는 항목 삭제:** `DELETE /api/devices/{id}`는 404(전에는 200), `DELETE /api/registers/{id}`는 404(전에는 500)입니다.
+- **장비 20대 제한:**
+  - `POST /api/devices`는 이미 20대면 409 `Device limit reached (max 20)`입니다.
+  - 20대를 넘는 백업으로 장비를 복원하면 400이고, 아무것도 바꾸지 않습니다.
+- **시각이 현지 시각으로:**
+  - 대상: 로그인 이력 `timestamp`, 사용자 `createdAt`·`updatedAt`·`lastLoginAt`, HMI 태그 `createdAt`·`updatedAt`.
+  - 전에는 UTC여서 시스템 로그보다 9시간 이르게 보였습니다.
+  - 저장돼 있던 값은 업데이트 후 첫 기동 때 한 번 바뀝니다. 형식(`YYYY-MM-DD HH:MM:SS`)은 같습니다.
+  - 화면에서 따로 보정하고 있었다면 빼야 합니다(지금 코드에서는 보정을 찾지 못했습니다).
+- **빌드 정보:** `GET /api/system/info`의 `info`에 다음 두 필드가 추가됐습니다. 시작 로그에도 나옵니다.
+  - `buildCommit`: git 커밋. 커밋하지 않은 변경으로 빌드했으면 `-dirty.<해시>`가 붙습니다.
+  - `buildTime`: UTC, 끝에 `Z`가 붙습니다.
+
+---
+
 ## 2026-12-01 (3차) — 제품 마무리 2-2: 트렌드·백업·초기화·계정
 
 화면에서 손볼 것이 있는 항목부터 적습니다.

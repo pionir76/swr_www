@@ -41,6 +41,18 @@
 { "error": "에러 메시지" }
 ```
 
+2026-12-01부터 **모든 오류 응답에 이 본문이 있습니다**(전에는 본문 없는 400·401·500이 있었음). 메시지는 영어이고, 화면 문구는 상태 코드나 별도 코드 필드로 정해 주세요. 대표 메시지:
+
+| 상황 | 상태 | `error` |
+|---|---|---|
+| `Authorization` 헤더 없음 | 401 | `Authentication required` |
+| 모르는 토큰 / 만료된 토큰 | 401 | `Session not found` / `Session expired` |
+| 토큰의 사용자가 지워짐 | 401 | `User not found` |
+| 로그인 실패 | 401 | `Invalid username or password` |
+| 본문이 JSON 객체가 아님 | 400 | `Invalid JSON body` |
+
+**시각 형식:** 응답의 시각 값은 모두 **장치 현지 시각**입니다(2026-12-01부터). 전에는 로그인 이력, 사용자의 `createdAt`·`updatedAt`·`lastLoginAt`, HMI 태그의 `createdAt`·`updatedAt`이 UTC였고, 업데이트 후 첫 기동 때 한 번 현지 시각으로 바뀝니다. 2026-12-01 이전 백업에서 복원한 HMI 태그의 `createdAt`·`updatedAt`은 UTC일 수 있습니다.
+
 | 상태 코드 | 의미 |
 |---|---|
 | `400 Bad Request` | 잘못된 요청 파라미터 |
@@ -246,7 +258,7 @@
 ---
 
 ### POST /api/devices
-권한: `ManagerOrAbove` | 폴링 중 409
+권한: `ManagerOrAbove` | 폴링 중 409 | 장비가 이미 20대면 409 `{ "error": "Device limit reached (max 20)" }` (2026-12-01)
 
 **Request Body**
 ```json
@@ -313,10 +325,13 @@
 { "ok": true, "pollMode": "manual" }
 ```
 `enabled`를 보내면 통신 사용/사용 안 함 전환 (다음 폴링 시작부터 적용)
-`pollMode:"manual"` 설정 시 비현실적인 `intervalMs`(실측 소요시간보다 짧음)를 넣으면 저장은 허용하되 `"warning"` 필드 포함:
+`pollMode:"manual"` 설정 시 비현실적인 `intervalMs`(실측 소요시간보다 짧음)를 넣으면 저장은 허용하되 경고 필드 포함:
 ```json
-{ "ok": true, "pollMode": "manual", "warning": "설정 주기(500ms)가 실측 소요시간(800ms)보다 짧습니다" }
+{ "ok": true, "pollMode": "manual",
+  "warning": "Polling interval (500 ms) is shorter than the measured poll time (800 ms)",
+  "warningCode": "interval_shorter_than_poll", "intervalMs": 500, "lastPollDurationMs": 800 }
 ```
+> 2026-12-01: `warning` 문구가 한국어에서 영어로 바뀌었습니다. 화면에는 `warningCode`와 두 숫자로 문구를 만들어 보여 주세요.
 
 **에러** 400: 검사 실패(POST와 같은 규칙, 바꾼 뒤의 값 기준) | 404: 장비 없음 | 409: `deviceCode` 중복
 
@@ -326,6 +341,8 @@
 권한: `ManagerOrAbove` | 폴링 중 409
 
 **Response 200** (body 없음)
+
+**에러** 404 `Device not found` (2026-12-01; 전에는 200)
 
 ---
 
@@ -426,6 +443,8 @@
 권한: `ManagerOrAbove` | 폴링 중 409
 
 **Response 200** (body 없음)
+
+**에러** 404 `Register not found: id=N` (2026-12-01; 전에는 500)
 
 ---
 
@@ -955,6 +974,8 @@
 ### GET /api/system/info
 권한: `Any`
 
+> `buildCommit`·`buildTime`(2026-12-01 추가): 이 바이너리를 빌드한 git 커밋과 빌드 시각(UTC). 커밋하지 않은 변경으로 빌드했으면 `e83c131-dirty.8d4945`처럼 나옵니다. `lastUpdateDate`는 빌드 설정을 만든 날짜라 빌드를 구분하는 데 쓰지 마세요.
+
 **Response 200**
 ```json
 {
@@ -963,7 +984,9 @@
     "rev": "0",
     "zcode": "0",
     "schemaVersion": 1,
-    "lastUpdateDate": "2026-10-13"
+    "lastUpdateDate": "2026-10-13",
+    "buildCommit": "e83c131",
+    "buildTime": "2026-12-01T05:28:01Z"
   },
   "disk": {
     "total": 7516192768,
@@ -1504,8 +1527,8 @@ Content-Type: `application/octet-stream`
   "min": null, "max": null, "scale": null,
   "access": "r",
   "missingRefs": [],
-  "createdAt": "2026-11-24 05:47:10",
-  "updatedAt": "2026-11-24 05:47:10"
+  "createdAt": "2026-11-24 14:47:10",
+  "updatedAt": "2026-11-24 14:47:10"
 }
 ```
 
@@ -2070,6 +2093,7 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 > `hmi` 기본값 `true`. HMI 복원은 병합이 아닌 **전체 교체** (기존 프로젝트·화면·태그 삭제 후 백업 내용으로 대체). 현재 장치에 해당 `unifiedAddress` 레지스터가 없는 태그는 건너뜁니다.  
 > `devices: true` + `hmi: false`이면 HMI 프로젝트·화면은 그대로 두고, **기존 HMI 태그는 `unifiedAddress`로 새로 만들어진 레지스터에 다시 연결**합니다. 백업에 없는 레지스터를 가리키던 태그는 삭제되며, 삭제된 태그 id는 시스템 로그(warning)에 기록됩니다.  
 > **`devices`와 `registers`는 같은 값이어야 합니다**(2026-12-01). 장비를 복원하면 그 장비의 레지스터도 함께 바뀌기 때문입니다. 다르면 **400** `"devices and registers must be restored together"`이고 아무것도 바꾸지 않습니다. 백업에 레지스터가 없으면(미리보기 `registers.available: false`) `registers` 값은 보지 않습니다. 화면에서는 두 항목을 하나("장비·레지스터")로 묶어 주세요.  
+> 장비가 20대를 넘는 백업으로 장비를 복원하면 **400** `backup has N devices; this device takes at most 20`이고 아무것도 바꾸지 않습니다(2026-12-01).  
 > 고른 항목의 파일이 백업에 없거나 읽을 수 없으면 **400**이고 아무것도 바꾸지 않습니다. `restoreId`가 없거나 만료돼도 400입니다.  
 > `config`의 각 부분(system·serial·modbus_server·login_security·trend)은 설정 API와 같은 검사를 거칩니다. `trend`는 2026-12-01 이후 백업에만 있고, 없으면 지금 트렌드 설정을 유지합니다. 통과하지 못한 부분은 지금 값을 유지하고 시스템 로그(warning)에 남깁니다.  
 > 설정 파일 저장에 실패하면 500 `{ "error", "restartRequired" }`입니다(그 앞의 DB 복원은 이미 적용됨).  
