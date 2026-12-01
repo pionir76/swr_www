@@ -87,13 +87,6 @@
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
-  function escHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
-
   // C++ numeric_limits<double>::lowest/max 센티넬(-1.79e308, 1.79e308) 제외
   function isRealLimit(v) {
     return Number.isFinite(v) && Math.abs(v) < 1e300;

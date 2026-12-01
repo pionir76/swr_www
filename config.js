@@ -104,6 +104,11 @@ const PORT_ROLE = {
 };
 const portName = (iface) => PORT_ROLE[iface?.role]?.name ?? iface?.name ?? "—";
 
+// 서버에서 온 글자(장비명·태그명·사용자 이름·로그 메시지 등)를 innerHTML에 넣을 때는 반드시
+// 이 함수를 거친다 — `<`가 들어 있어도 화면이 깨지거나 스크립트로 실행되지 않게.
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 

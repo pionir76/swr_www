@@ -83,11 +83,11 @@
       tr.dataset.username = u.username;
 
       tr.innerHTML = `
-        <td><span class="account-status ${statusCls}">${(u.status ?? '').toUpperCase()}</span></td>
-        <td class="mono">${u.username}</td>
-        <td>${u.displayName || '—'}</td>
-        <td><span class="role-badge ${roleCls}">${roleLabel}</span></td>
-        <td>${u.description || '—'}</td>
+        <td><span class="account-status ${escHtml(statusCls)}">${escHtml((u.status ?? '').toUpperCase())}</span></td>
+        <td class="mono">${escHtml(u.username)}</td>
+        <td>${escHtml(u.displayName || '—')}</td>
+        <td><span class="role-badge ${roleCls}">${escHtml(roleLabel)}</span></td>
+        <td>${escHtml(u.description || '—')}</td>
         <td>${fmtDatetime(u.lastLoginAt)}</td>
       `;
 
@@ -147,9 +147,9 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="mono" style="white-space:nowrap">${fmtDatetime(h.timestamp)}</td>
-          <td class="mono">${h.username ?? '—'}</td>
-          <td class="login-result ${isSuccess ? 'success' : 'fail'}">${h.result ?? '—'}</td>
-          <td class="mono">${h.ip ?? '—'}</td>
+          <td class="mono">${escHtml(h.username ?? '—')}</td>
+          <td class="login-result ${isSuccess ? 'success' : 'fail'}">${escHtml(h.result ?? '—')}</td>
+          <td class="mono">${escHtml(h.ip ?? '—')}</td>
         `;
         loginHistoryBody.appendChild(tr);
       });
@@ -249,7 +249,7 @@
         await loadUsers();
         const updated = allUsers.find((u) => u.username === selectedUsername);
         if (updated) fillDetailPanel(updated);
-        const row = $(`tr[data-username="${selectedUsername}"]`, tbody);
+        const row = $$('tr[data-username]', tbody).find((tr) => tr.dataset.username === selectedUsername);
         row?.classList.add('selected-row');
       }
     } catch {

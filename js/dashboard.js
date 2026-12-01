@@ -164,10 +164,10 @@
         ? `${d.lastPollDurationMs}` : '—';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${d.name || '—'}</td>
-        <td>${d.deviceCode || '—'}</td>
-        <td>${d.connType   || '—'}</td>
-        <td>${d.protocol   || '—'}</td>
+        <td>${escHtml(d.name || '—')}</td>
+        <td>${escHtml(d.deviceCode || '—')}</td>
+        <td>${escHtml(d.connType   || '—')}</td>
+        <td>${escHtml(d.protocol   || '—')}</td>
         <td>${deviceBadgeHtml(d)}</td>
         <td class="mono" style="text-align:right">${dur}</td>
       `;
@@ -185,13 +185,13 @@
         ? `${d.lastPollDurationMs}ms` : '—';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${d.name || '—'}</td>
-        <td>${d.deviceCode || '—'}</td>
-        <td>${d.connType   || '—'}</td>
-        <td>${d.protocol   || '—'}</td>
+        <td>${escHtml(d.name || '—')}</td>
+        <td>${escHtml(d.deviceCode || '—')}</td>
+        <td>${escHtml(d.connType   || '—')}</td>
+        <td>${escHtml(d.protocol   || '—')}</td>
         <td>${deviceBadgeHtml(d)}</td>
         <td class="mono" style="text-align:right">${dur}</td>
-        <td class="last-error-cell">${d.lastError || '—'}</td>
+        <td class="last-error-cell">${escHtml(d.lastError || '—')}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -211,11 +211,11 @@
       const val       = RegFmt.value(RegFmt.rawValue(r), r) + (hx ? ` <small class="raw-hex">(${hx})</small>` : '');   // 원본에서 계산(원본 데이터 원칙)
       const tr        = document.createElement('tr');
       tr.innerHTML = `
-        <td class="mono">${devCode}</td>
-        <td>${r.displayName || r.tagName || '—'}</td>
+        <td class="mono">${escHtml(devCode)}</td>
+        <td>${escHtml(r.displayName || r.tagName || '—')}</td>
         <td class="mono">${RegFmt.address(r.localAddress)}</td>
         <td class="${qualCls}">${val}</td>
-        <td>${r.unit || '—'}</td>
+        <td>${escHtml(r.unit || '—')}</td>
         <td>${fmtTime(r.lastUpdated)}</td>
       `;
       tbody.appendChild(tr);
@@ -239,8 +239,8 @@
       const cls = alertLevelClass(a.level);
       const div = document.createElement('div');
       div.innerHTML = `
-        <b class="${cls}">${a.level}</b>
-        <p>${a.message || '—'}</p>
+        <b class="${cls}">${escHtml(a.level)}</b>
+        <p>${escHtml(a.message || '—')}</p>
         <em>${fmtTime(a.timestamp)}</em>
       `;
       container.appendChild(div);
@@ -256,8 +256,8 @@
       const tr  = document.createElement('tr');
       tr.innerHTML = `
         <td class="mono">${fmtTime(a.timestamp)}</td>
-        <td><b class="${cls}">${a.level}</b></td>
-        <td>${a.message || '—'}</td>
+        <td><b class="${cls}">${escHtml(a.level)}</b></td>
+        <td>${escHtml(a.message || '—')}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -275,8 +275,8 @@
       const cls = l.level === 'INFO' ? 'log-info' : l.level === 'WARN' ? 'log-warn' : 'log-error';
       const div = document.createElement('div');
       div.innerHTML = `
-        <b class="${cls}">${l.level}</b>
-        <span>${l.message || ''}</span>
+        <b class="${cls}">${escHtml(l.level)}</b>
+        <span>${escHtml(l.message || '')}</span>
         <em>${fmtTime(l.timestamp)}</em>
       `;
       container.appendChild(div);
@@ -292,8 +292,8 @@
       const tr  = document.createElement('tr');
       tr.innerHTML = `
         <td class="mono">${fmtTime(l.timestamp)}</td>
-        <td><b class="${cls}">${l.level}</b></td>
-        <td>${l.message || ''}</td>
+        <td><b class="${cls}">${escHtml(l.level)}</b></td>
+        <td>${escHtml(l.message || '')}</td>
       `;
       tbody.appendChild(tr);
     });

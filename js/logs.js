@@ -39,7 +39,7 @@
 
   function levelBadge(level) {
     const cls = level === 'INFO' ? 'log-info' : level === 'WARN' ? 'log-warn' : 'log-error';
-    return `<span class="log-level-badge ${cls}">${level}</span>`;
+    return `<span class="log-level-badge ${cls}">${escHtml(level)}</span>`;
   }
 
   // ── KPI: 레벨별 3 병렬 요청 (limit=1 → total만 취득) ─────────────────────────
@@ -88,7 +88,7 @@
       tr.innerHTML = `
         <td class="log-ts">${fmtTimestamp(l.timestamp)}</td>
         <td>${levelBadge(l.level)}</td>
-        <td class="log-msg">${l.message || ''}</td>
+        <td class="log-msg">${escHtml(l.message || '')}</td>
       `;
       frag.appendChild(tr);
     });

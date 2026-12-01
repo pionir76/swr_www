@@ -182,13 +182,6 @@
 
   // ── 공통 유틸 ───────────────────────────────────────────────────────────
 
-  function escHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
-
   function fmtTime(ms) {
     if (!ms) return "-";
     return new Date(ms).toLocaleString("ko-KR", { hour12: false });

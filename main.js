@@ -81,10 +81,11 @@ const Auth = {
 
     try {
       const res = await apiFetch("/api/session");
-      if (!res.ok) {
+      if (res.status === 401) {          // 세션이 없거나 만료됨 → 로그인 화면으로
         clearAuth();
         return false;
       }
+      if (!res.ok) return null;          // 재시작 중(502 등) — 토큰은 두고 '연결 실패'로 처리
       const data = await res.json();
       if (data.valid) {
         if (data.username) setUsername(data.username);
@@ -93,8 +94,8 @@ const Auth = {
         return true;
       }
     } catch {
-      // 네트워크 오류 — 토큰 유지한 채 실패로 처리 (재시도 가능하도록)
-      return false;
+      // 네트워크 오류 — 토큰은 두고 '연결 실패'로 처리(다시 시도할 수 있게)
+      return null;
     }
 
     clearAuth();
@@ -105,9 +106,11 @@ const Auth = {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);
     try {
+      // 토큰을 함께 보내야 서버가 이 세션을 끝낸다(없으면 200만 돌려주고 세션은 남는다)
+      const token = getToken();
       await fetch(`${API_BASE}/api/logout`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: "{}",
         signal: controller.signal,
       });
@@ -367,6 +370,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   tickClock();
 
   const loggedIn = await Auth.checkSession();
+  if (loggedIn === null) {
+    // 서버가 잠깐 응답하지 않는 것(재시작 중 등) — 로그아웃시키지 않고 다시 시도하게 한다
+    PageLoader.show();
+    PageLoader.showError("서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.", () => window.location.reload());
+    return;
+  }
   if (!loggedIn) {
     window.location.replace("./login.html");
     return;

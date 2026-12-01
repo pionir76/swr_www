@@ -214,7 +214,7 @@
       item.innerHTML =
         `<div class="tfile-file-item-name">` +
           (isRec(f.filename) ? `<span class="tfile-file-rec-badge">REC</span>` : '') +
-          `<span>${stripExt(f.filename)}</span>` +
+          `<span>${escHtml(stripExt(f.filename))}</span>` +
         `</div>` +
         `<div class="tfile-file-item-meta">` +
           `<span class="tfile-file-item-range">${formatDateRange(f.startTime, f.endTime)}</span>` +
@@ -921,7 +921,7 @@
       `<div class="stat-toggle-btn" title="${visible ? '숨기기' : '표시하기'}">${visible ? '👁' : '⊘'}</div>` +
       `<div class="tfile-stat-dot" style="${dotStyle}"></div>` +
       `<div class="tfile-stat-info">` +
-        `<div class="tfile-stat-name">${ch.chtag || `CH${i + 1}`}</div>` +
+        `<div class="tfile-stat-name">${escHtml(ch.chtag || `CH${i + 1}`)}</div>` +
         buildStatValueHtml(i, ch, visible) +
       `</div>`;
   }
@@ -985,7 +985,7 @@
     });
     const fmt = (n) => (n != null && Number.isFinite(n)) ? n.toFixed(ch.dotpos) : '—';
     return `<div class="tfile-stat-values">` +
-      `<span class="tfile-stat-avg">${fmt(lastVal)}<span class="tfile-stat-unit"> ${ch.unit}</span></span>` +
+      `<span class="tfile-stat-avg">${fmt(lastVal)}<span class="tfile-stat-unit"> ${escHtml(ch.unit)}</span></span>` +
       `<div class="tfile-stat-minmax"><span>▲${fmt(maxV)}</span><span>▼${fmt(minV)}</span></div>` +
       `</div>`;
   }

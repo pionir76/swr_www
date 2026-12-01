@@ -263,7 +263,7 @@
   }
 
   // ── 테이블 렌더링 ────────────────────────────────────────────────
-  const escAttr = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escAttr = escHtml;   // config.js 공용
 
   function renderTable(registers) {
     updateSummary(registers);
@@ -326,13 +326,13 @@
       tr.innerHTML = `
         <td><span class="status-label ${status}"><i></i>${STATUS_LABEL[status]}</span></td>
         <td class="mono">${40000 + r.id}</td>
-        <td class="mono" title="${escAttr(r.tagName ?? '')}">${r.tagName ?? '—'}</td>
-        <td title="${escAttr(r.displayName ?? '')}">${r.displayName ?? '—'}</td>
+        <td class="mono" title="${escAttr(r.tagName ?? '')}">${escHtml(r.tagName ?? '—')}</td>
+        <td title="${escAttr(r.displayName ?? '')}">${escHtml(r.displayName ?? '—')}</td>
         <td>${valueCell}</td>
-        <td>${r.unit || '—'}</td>
-        <td title="${escAttr(devName)}">${devName}</td>
+        <td>${escHtml(r.unit || '—')}</td>
+        <td title="${escAttr(devName)}">${escHtml(devName)}</td>
         <td class="mono">${fmtAddress(r.localAddress)}</td>
-        <td>${SOURCE_TYPE_LABEL[r.sourceType] ?? r.sourceType ?? '—'}</td>
+        <td>${escHtml(SOURCE_TYPE_LABEL[r.sourceType] ?? r.sourceType ?? '—')}</td>
         <td><span class="mode-badge ${modeCls}">${modeText}</span></td>
         <td class="${qClass}">${fmtTime(r.lastUpdated)}</td>
       `;

@@ -68,7 +68,7 @@
   // 포트 주소는 OS 이미지가 고정한다. ports[0] = 필드 포트(위쪽), ports[1] = 서비스 포트(아래쪽).
   // 리눅스 이름(eth0/eth1)은 위아래와 반대라 화면에는 역할 이름만 쓴다.
   let _ports = [];   // 마지막 응답 — 트래픽 블록 이름(리눅스 이름 → 역할)에도 씀
-  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = escHtml;   // config.js 공용
 
   // 응답이 없으면(이 PC가 연결된 포트의 케이블이 빠짐, 장치 꺼짐 등) 마지막 상태를 그대로 두지
   // 않고 "응답 없음"으로 표시한다 — 요청은 3초 제한, 앞 요청이 끝나기 전엔 다음을 보내지 않음
@@ -1214,6 +1214,12 @@
         return;
       }
 
+      // 확인에만 쓴 세션은 바로 끝낸다(쓰지 않는 세션이 타임아웃까지 남지 않게)
+      verifyRes.json().then((d) => {
+        if (d?.token && d.token !== getToken())
+          fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${d.token}` }, body: '{}' });
+      }).catch(() => {});
+
       // 모달 닫고 busy 상태 전환
       closeFactoryResetModal();
       const idleEl = $('#factoryResetIdle');
@@ -1320,7 +1326,7 @@
       renderChannelPage();
 
     } catch (err) {
-      tbodyEl.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px 0;">불러오기 실패: ${err.message}</td></tr>`;
+      tbodyEl.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px 0;">불러오기 실패: ${esc(err.message)}</td></tr>`;
     }
   }
 
@@ -1369,9 +1375,9 @@
       tr.innerHTML =
         `<td class="col-check"><input type="checkbox" value="${unifiedAddr}"${isActive ? ' checked' : ''}></td>` +
         `<td class="col-addr">${addrStr}</td>` +
-        `<td class="col-devname">${devName}</td>` +
+        `<td class="col-devname">${esc(devName)}</td>` +
         `<td class="col-devaddr">${r.localAddress}</td>` +
-        `<td class="col-regname">${regName}</td>` +
+        `<td class="col-regname">${esc(regName)}</td>` +
         `<td class="col-tag">` +
           `<input class="trend-tag-input" type="text" maxlength="15" ` +
             `placeholder="${isActive ? defaultTag : 'CH_NN'}" ` +
