@@ -1,6 +1,6 @@
 {
     "fileInfo": {
-        "createdAt": "2026-12-01T16:09:30",
+        "createdAt": "2026-12-01T16:15:31",
         "createdBy": "admin",
         "hostname": "smartroute",
         "product": "SmartRoute",
@@ -556,7 +556,7 @@
                                 "bold": false,
                                 "color": "#8ea2bd",
                                 "fontSize": 12,
-                                "text": "상태"
+                                "text": "운전 상태 · 온도 · 경보"
                             },
                             "type": "label",
                             "w": 746,
@@ -578,37 +578,368 @@
                             "y": 602
                         },
                         {
-                            "h": 24,
+                            "h": 16,
                             "id": "lab27",
                             "props": {
                                 "align": "left",
                                 "bold": false,
                                 "color": "#8ea2bd",
-                                "fontSize": 14,
+                                "fontSize": 12,
                                 "text": "운전 상태"
                             },
                             "type": "label",
-                            "w": 200,
+                            "w": 150,
                             "x": 48,
-                            "y": 618
+                            "y": 612
                         },
                         {
-                            "h": 66,
+                            "h": 84,
                             "id": "label_1",
                             "props": {
-                                "fontSize": 30,
+                                "fontSize": 22,
                                 "preset": "info",
                                 "text": "텍스트"
                             },
                             "tag": "NOVA_STATE",
                             "type": "label",
-                            "w": 752,
+                            "w": 150,
                             "x": 48,
-                            "y": 648
+                            "y": 634
+                        },
+                        {
+                            "h": 16,
+                            "id": "lab28",
+                            "props": {
+                                "align": "left",
+                                "bold": false,
+                                "color": "#8ea2bd",
+                                "fontSize": 12,
+                                "text": "현재값 (PV)"
+                            },
+                            "type": "label",
+                            "w": 112,
+                            "x": 210,
+                            "y": 612
+                        },
+                        {
+                            "h": 84,
+                            "id": "novaPv",
+                            "props": {
+                                "bg": "#0b111a",
+                                "border": "#22324a",
+                                "color": "#ff8a3d",
+                                "font": "mono",
+                                "fontSize": 30,
+                                "radius": 6
+                            },
+                            "tag": "NOVA_NPV",
+                            "type": "numeric",
+                            "w": 112,
+                            "x": 210,
+                            "y": 634
+                        },
+                        {
+                            "h": 16,
+                            "id": "lab29",
+                            "props": {
+                                "align": "left",
+                                "bold": false,
+                                "color": "#8ea2bd",
+                                "fontSize": 12,
+                                "text": "설정값 (SP)"
+                            },
+                            "type": "label",
+                            "w": 112,
+                            "x": 330,
+                            "y": 612
+                        },
+                        {
+                            "h": 84,
+                            "id": "novaSp",
+                            "props": {
+                                "bg": "#0b111a",
+                                "border": "#22324a",
+                                "color": "#e6ecf5",
+                                "font": "mono",
+                                "fontSize": 30,
+                                "radius": 6
+                            },
+                            "tag": "NOVA_SP",
+                            "type": "numeric",
+                            "w": 112,
+                            "x": 330,
+                            "y": 634
+                        },
+                        {
+                            "h": 16,
+                            "id": "lab30",
+                            "props": {
+                                "align": "left",
+                                "bold": false,
+                                "color": "#8ea2bd",
+                                "fontSize": 12,
+                                "text": "운전 SP"
+                            },
+                            "type": "label",
+                            "w": 62,
+                            "x": 454,
+                            "y": 612
+                        },
+                        {
+                            "h": 84,
+                            "id": "novaSpNo",
+                            "props": {
+                                "align": "center",
+                                "bg": "#0b111a",
+                                "border": "#22324a",
+                                "color": "#7ce0ff",
+                                "font": "mono",
+                                "fontSize": 30,
+                                "radius": 6,
+                                "showUnit": false
+                            },
+                            "tag": "NOVA_SP_NO",
+                            "type": "numeric",
+                            "w": 62,
+                            "x": 454,
+                            "y": 634
+                        },
+                        {
+                            "h": 16,
+                            "id": "lab31",
+                            "props": {
+                                "align": "left",
+                                "bold": false,
+                                "color": "#8ea2bd",
+                                "fontSize": 12,
+                                "text": "PID"
+                            },
+                            "type": "label",
+                            "w": 62,
+                            "x": 524,
+                            "y": 612
+                        },
+                        {
+                            "h": 84,
+                            "id": "novaPid",
+                            "props": {
+                                "align": "center",
+                                "bg": "#0b111a",
+                                "border": "#22324a",
+                                "color": "#7ce0ff",
+                                "font": "mono",
+                                "fontSize": 30,
+                                "radius": 6,
+                                "showUnit": false
+                            },
+                            "tag": "NOVA_PID_NO",
+                            "type": "numeric",
+                            "w": 62,
+                            "x": 524,
+                            "y": 634
+                        },
+                        {
+                            "h": 106,
+                            "id": "rec32",
+                            "props": {
+                                "fill": "#2a3b54",
+                                "radius": 0,
+                                "stroke": "#2a3b54",
+                                "strokeWidth": 0
+                            },
+                            "type": "rect",
+                            "w": 1,
+                            "x": 598,
+                            "y": 612
+                        },
+                        {
+                            "h": 16,
+                            "id": "lab33",
+                            "props": {
+                                "align": "left",
+                                "bold": false,
+                                "color": "#8ea2bd",
+                                "fontSize": 12,
+                                "text": "경보 상태"
+                            },
+                            "type": "label",
+                            "w": 190,
+                            "x": 610,
+                            "y": 612
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    0
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaAlm1",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "AL1",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 44,
+                            "x": 610,
+                            "y": 634
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    1
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaAlm2",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "AL2",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 44,
+                            "x": 658,
+                            "y": 634
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    2
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaAlm3",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "AL3",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 44,
+                            "x": 706,
+                            "y": 634
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    3
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaAlm4",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "AL4",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 44,
+                            "x": 754,
+                            "y": 634
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    8
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaHba",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "히터단선",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 60,
+                            "x": 610,
+                            "y": 678
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    9
+                                ],
+                                "tag": "NOVA_ALM_STS",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaLba",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "루프단선",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ALM_STS",
+                            "type": "lamp",
+                            "w": 60,
+                            "x": 674,
+                            "y": 678
+                        },
+                        {
+                            "activeWhen": {
+                                "bits": [
+                                    8,
+                                    9,
+                                    10
+                                ],
+                                "tag": "NOVA_ERROR",
+                                "test": "bitAny"
+                            },
+                            "h": 40,
+                            "id": "novaErr",
+                            "props": {
+                                "fontSize": 12,
+                                "offColor": "#1c2738",
+                                "onColor": "#e5534b",
+                                "shape": "panel",
+                                "text": "입력이상",
+                                "textColor": "#93a4bb"
+                            },
+                            "tag": "NOVA_ERROR",
+                            "type": "lamp",
+                            "w": 60,
+                            "x": 738,
+                            "y": 678
                         },
                         {
                             "h": 190,
-                            "id": "rec28",
+                            "id": "rec34",
                             "props": {
                                 "fill": "#162030",
                                 "radius": 12,
@@ -622,7 +953,7 @@
                         },
                         {
                             "h": 20,
-                            "id": "rec29",
+                            "id": "rec35",
                             "props": {
                                 "fill": "#3d8bff",
                                 "radius": 2,
@@ -636,7 +967,7 @@
                         },
                         {
                             "h": 28,
-                            "id": "lab30",
+                            "id": "lab36",
                             "props": {
                                 "align": "left",
                                 "bold": true,
@@ -651,7 +982,7 @@
                         },
                         {
                             "h": 28,
-                            "id": "lab31",
+                            "id": "lab37",
                             "props": {
                                 "align": "right",
                                 "bold": false,
@@ -666,7 +997,7 @@
                         },
                         {
                             "h": 1,
-                            "id": "rec32",
+                            "id": "rec38",
                             "props": {
                                 "fill": "#2a3b54",
                                 "radius": 0,
@@ -693,7 +1024,7 @@
                         },
                         {
                             "h": 20,
-                            "id": "lab33",
+                            "id": "lab39",
                             "props": {
                                 "align": "left",
                                 "bold": false,
@@ -709,9 +1040,9 @@
                     ]
                 },
                 "id": "screen_1",
-                "revision": 56,
+                "revision": 59,
                 "title": "메인 챔버",
-                "updatedAt": "2026-12-01T16:03:48",
+                "updatedAt": "2026-12-01T16:15:17",
                 "updatedBy": "admin"
             },
             {

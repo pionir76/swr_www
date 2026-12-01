@@ -37,9 +37,30 @@ ws += [keep('time_1', 872, 176, 360, 130),                                    # 
        keep('lnkAlarm', 872, 414, 360, 80, fontSize=19, color='#b3402f')]     # 경보 보기 팝업
 
 # ── 아래: 고온실 상태, 바로 가기 ──
-ws += panel(24, 548, 800, 190, '고온실  ·  NOVA', '상태')
-ws += [label(48, 618, 200, 24, '운전 상태', size=14, color=SUB),
-       keep('label_1', 48, 648, 752, 66, fontSize=30)]                        # NOVA_STATE
+# 고온실(NOVA): 운전 상태 / 온도 / 운전 SP·PID 번호 / 경보 — 비트 뜻은 NOVA 매뉴얼 6.1 PROCESS의 Bit Map
+#   ALM.STS(D0014): 비트 0~3 ALM1~4, 8 HBA(히터 단선), 9 LBA(루프 단선) / ERROR(D0019): 8 +OVER, 9 −OVER, 10 S.OPN(센서 단선)
+ws += panel(24, 548, 800, 190, '고온실  ·  NOVA', '운전 상태 · 온도 · 경보')
+def cap(x, ww, text): return label(x, 612, ww, 16, text, size=12, color=SUB)
+def num(x, ww, tag, id_, **p):
+    props = {'font': 'mono', 'bg': '#0b111a', 'border': '#22324a', 'radius': 6, 'color': '#7ce0ff', 'fontSize': 30}
+    props.update(p)
+    return w('numeric', x, 634, ww, 84, props, id=id_, tag=tag)
+def lamp(x, y, ww, text, tag, bits, id_):
+    return w('lamp', x, y, ww, 40, {'shape': 'panel', 'text': text, 'fontSize': 12, 'onColor': '#e5534b', 'offColor': '#1c2738', 'textColor': '#93a4bb'},
+             id=id_, tag=tag, activeWhen={'tag': tag, 'test': 'bitAny', 'bits': bits})
+ws += [cap(48, 150, '운전 상태'),
+       keep('label_1', 48, 634, 150, 84, fontSize=22),                        # NOVA_STATE(운전 중 / 정지 / 경보 발생)
+       cap(210, 112, '현재값 (PV)'), num(210, 112, 'NOVA_NPV', 'novaPv', color='#ff8a3d'),
+       cap(330, 112, '설정값 (SP)'), num(330, 112, 'NOVA_SP', 'novaSp', color='#e6ecf5'),
+       cap(454, 62, '운전 SP'), num(454, 62, 'NOVA_SP_NO', 'novaSpNo', showUnit=False, align='center'),
+       cap(524, 62, 'PID'), num(524, 62, 'NOVA_PID_NO', 'novaPid', showUnit=False, align='center'),
+       rect(598, 612, 1, 106, fill=LINE, stroke=LINE, radius=0, sw=0),
+       cap(610, 190, '경보 상태')]
+for k in range(4):
+    ws.append(lamp(610 + k * 48, 634, 44, f'AL{k + 1}', 'NOVA_ALM_STS', [k], f'novaAlm{k + 1}'))
+ws += [lamp(610, 678, 60, '히터단선', 'NOVA_ALM_STS', [8], 'novaHba'),
+       lamp(674, 678, 60, '루프단선', 'NOVA_ALM_STS', [9], 'novaLba'),
+       lamp(738, 678, 60, '입력이상', 'NOVA_ERROR', [8, 9, 10], 'novaErr')]
 ws += panel(848, 548, 408, 190, '바로 가기', '예제 화면')
 ws += [keep('lnkTimeSample', 872, 634, 360, 80, fontSize=19)]                 # 시간표시 예제
 ws += footer()
