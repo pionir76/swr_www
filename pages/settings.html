@@ -681,11 +681,11 @@
     </div>
   </div>
 
-  <!-- 공장 초기화 진행 창: 초기화 → 재부팅 → 다시 연결까지 단계와 진행률을 보여 준다 -->
+  <!-- 진행 창(공장 초기화·복원 공용): 작업 → 재시작/재부팅 → 다시 연결까지 단계와 진행률을 보여 준다. 글자는 settings.js runDeviceTask가 채운다 -->
   <div class="modal-backdrop" id="frProgressModal" hidden>
     <div class="modal-card fr-progress-card" role="dialog" aria-modal="true" aria-labelledby="frProgressTitle">
       <div class="fr-progress-head">
-        <div class="maintenance-icon factory-reset-icon">✕</div>
+        <div class="maintenance-icon factory-reset-icon" id="frProgressIcon">✕</div>
         <div>
           <h2 id="frProgressTitle">공장 초기화</h2>
           <p id="frProgressSub">진행하는 동안 이 창을 닫거나 전원을 끄지 마세요.</p>

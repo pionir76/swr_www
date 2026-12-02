@@ -45,7 +45,9 @@ function clearAuth() {
 const SESSION_EXEMPT = ["/api/login", "/api/logout", "/api/session"];
 const isSessionExempt = (path) => SESSION_EXEMPT.some((p) => path.startsWith(p));
 let _sessionExpired = false;
-let _waitingRestart = false;   // waitForDevice()가 기다리는 동안 true
+let _waitingRestart = false;   // 재시작·재부팅을 기다리는 동안 true(waitForDevice, holdSessionRedirect)
+// 진행 창처럼 끝까지 보여 줘야 하는 작업이 시작할 때 켜고, 실패해서 화면에 남을 때 끈다
+function holdSessionRedirect(on) { _waitingRestart = !!on; }
 
 async function apiFetch(path, options = {}) {
   const token   = getToken();

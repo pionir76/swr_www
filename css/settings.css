@@ -1449,3 +1449,15 @@
 .fr-note[hidden] {
   display: none;
 }
+
+/* 복원일 때는 빨간 강조 대신 파란 강조(공장 초기화와 구분) */
+.fr-progress-card[data-kind="restore"] {
+  border-color: rgba(47, 128, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 32px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(47, 128, 255, 0.1);
+}
+
+.fr-progress-card[data-kind="restore"] .maintenance-icon {
+  color: var(--blue-2);
+  background: rgba(47, 128, 255, 0.14);
+  border-color: rgba(47, 128, 255, 0.35);
+}

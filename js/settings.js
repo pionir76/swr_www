@@ -440,38 +440,16 @@
 
   $('#restoreApplyBtn')?.addEventListener('click', async () => {
     if (!restoreId) return;
-    if (!window.confirm('현재 설정이 백업 파일의 내용으로 교체됩니다.\n복원 후 시스템 재시작이 필요합니다. 계속하시겠습니까?')) return;
+    if (!window.confirm('현재 설정이 백업 파일의 내용으로 교체됩니다.\n복원이 끝나면 장치가 자동으로 재시작되고, 다시 로그인해야 합니다. 계속하시겠습니까?')) return;
     const options = { config: false, devices: false, registers: false, users: false, hmi: false };
     $$('[data-opt]', $('#restoreOptions')).forEach((cb) => {
       if (cb.dataset.opt === 'devreg') options.devices = options.registers = cb.checked;
       else if (Object.prototype.hasOwnProperty.call(options, cb.dataset.opt))
         options[cb.dataset.opt] = cb.checked;
     });
-    setRestoreState('APPLYING');
-    try {
-      const minDelay = new Promise((r) => setTimeout(r, 800));
-      const [res] = await Promise.all([
-        apiFetch('/api/maintenance/restore/apply', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify({ restoreId, options }),
-        }),
-        minDelay,
-      ]);
-      const data = await res.json();
-      if (res.status === 409) {
-        showMsg('폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.', 'error');
-        setRestoreState('READY_TO_APPLY');
-        return;
-      }
-      if (!res.ok) throw new Error(errText(data.error) ?? `HTTP ${res.status}`);
-      restoreId = null;
-      setRestoreState('DONE');
-    } catch (err) {
-      showMsg(`복원 실패: ${err.message}`, 'error');
-      setRestoreState('IDLE');
-      if (restoreFileInput) restoreFileInput.value = '';
-    }
+    // 가운데 진행 창에서 복원 → 재시작 → 다시 연결까지 보여 준다(끝나면 로그인 화면으로 이동).
+    // 실패하면 창에 사유가 남고, 닫으면 미리보기 상태 그대로라 다시 시도할 수 있다.
+    await runRestore(restoreId, options);
   });
 
   function updateApplyPollWarning(running) {
@@ -1232,19 +1210,21 @@
     }
   });
 
-  // ── 공장 초기화 진행 창 ──────────────────────────────────────────
-  // 초기화(서버) → 재부팅(응답 뒤 15초 안에 시작, 다시 접속되기까지 약 1분) → 다시 연결의 세 단계를
-  // 가운데 창에 단계 표시와 진행률로 보여 준다. 재시작 API는 부르지 않는다(장치가 스스로 재부팅).
-  //   진행률: 초기화 0→35%(순식간에 끝나도 3초에 걸쳐 올린다), 재부팅 35→90%(약 40초 기준, 넘으면 90%에서 기다림),
-  //           다시 연결 90→100%(2초 동안 보여 줌). 끝나면 5초를 세고 로그인 화면으로 간다.
-  const FR_RESET_MS  = 3000;    // 초기화 단계를 보여 주는 최소 시간
-  const FR_REBOOT_MS = 40000;   // 재부팅이 걸리는 시간의 기준(진행률 계산용)
-  const FR_READY_MS  = 2000;    // '다시 연결' 단계를 보여 주는 시간
-  const FR_LEAVE_SEC = 5;       // 로그인 화면으로 가기 전 기다리는 시간(초)
+  // ── 진행 창(공장 초기화·복원 공용) ───────────────────────────────
+  // 작업(서버) → 재시작/재부팅 → 다시 연결의 세 단계를 가운데 창에 단계 표시와 진행률로 보여 주고,
+  // 끝나면 5초를 세고 로그인 화면으로 보낸다(재시작하면 로그인 세션이 모두 끝난다).
+  //   진행률: 작업 0→35%(순식간에 끝나도 3초에 걸쳐 올린다), 재시작 35→90%(rebootMs 기준, 넘으면 90%에서 기다림),
+  //           다시 연결 90→100%(2초 동안 보여 줌).
+  //   cfg.action()   작업 요청을 보내고 Response를 돌려준다
+  //   cfg.restart    true면 작업 뒤 POST /api/system/restart를 부른다(공장 초기화는 장치가 스스로 재부팅하므로 false)
+  const TASK_MIN_MS   = 3000;   // 작업 단계를 보여 주는 최소 시간
+  const TASK_READY_MS = 2000;   // '다시 연결' 단계를 보여 주는 시간
+  const TASK_LEAVE_SEC = 5;     // 로그인 화면으로 가기 전 기다리는 시간(초)
 
-  async function runFactoryReset() {
+  async function runDeviceTask(cfg) {
     const modal = $('#frProgressModal');
-    if (!modal) return;
+    if (!modal) return false;
+    const card  = $('.fr-progress-card', modal);
     const steps = (name) => $(`#frSteps [data-step="${name}"]`);
     const setStep = (name, state, note = '') => {
       const li = steps(name); if (!li) return;
@@ -1252,89 +1232,124 @@
     };
     const fill = $('#frBarFill'), pctEl = $('#frProgressPct'), msgEl = $('#frProgressMsg');
     const setPct = (v) => { const p = Math.max(0, Math.min(100, Math.round(v))); fill.style.width = `${p}%`; pctEl.textContent = `${p}%`; };
+    const SUB_BUSY = '진행하는 동안 이 창을 닫거나 전원을 끄지 마세요.';
 
     // 처음 상태
+    card.dataset.kind = cfg.kind;
+    $('#frProgressIcon').textContent = cfg.icon;
+    $('#frProgressTitle').textContent = cfg.title;
+    steps('reset').querySelector('span').textContent  = cfg.stepTask;
+    steps('reboot').querySelector('span').textContent = cfg.stepRestart;
     ['reset', 'reboot', 'ready'].forEach((n) => setStep(n, ''));
     $('.fr-bar', modal).classList.remove('fail');
     $('#frProgressActions').hidden = true;
-    $('#frProgressNote').hidden = false;
-    $('#frProgressSub').textContent = '진행하는 동안 이 창을 닫거나 전원을 끄지 마세요.';
+    const noteEl = $('#frProgressNote');
+    noteEl.innerHTML = cfg.noteHtml ?? '';
+    noteEl.hidden = !cfg.noteHtml;
+    $('#frProgressSub').textContent = SUB_BUSY;
     setPct(0);
     modal.hidden = false;
+    holdSessionRedirect(true);   // 끝날 때까지 401이 와도 로그인 화면으로 넘어가지 않는다(끝나면 여기서 보낸다)
 
     // 진행률을 시간에 맞춰 조금씩 올린다(phase가 바뀌면 그 구간으로 넘어간다)
     let phase = 'reset', phaseStart = Date.now();
     const timer = setInterval(() => {
       const t = Date.now() - phaseStart;
-      if (phase === 'reset') {
-        setPct(Math.min(35, (t / FR_RESET_MS) * 35));
-      } else if (phase === 'reboot') {
-        // 기준 시간까지는 고르게, 그 뒤로는 90%에서 기다린다
-        setPct(35 + Math.min(55, (t / FR_REBOOT_MS) * 55));
-      } else if (phase === 'ready') {
-        setPct(90 + Math.min(10, (t / FR_READY_MS) * 10));
-      }
+      if (phase === 'reset')       setPct(Math.min(35, (t / TASK_MIN_MS) * 35));
+      else if (phase === 'reboot') setPct(35 + Math.min(55, (t / cfg.rebootMs) * 55));   // 기준 시간 뒤로는 90%에서 기다린다
+      else if (phase === 'ready')  setPct(90 + Math.min(10, (t / TASK_READY_MS) * 10));
     }, 200);
     const fail = (stepName, text) => {
       clearInterval(timer);
+      holdSessionRedirect(false);
       setStep(stepName, 'fail');
       $('.fr-bar', modal).classList.add('fail');
       msgEl.textContent = text;
-      $('#frProgressSub').textContent = '공장 초기화를 끝내지 못했습니다.';
-      $('#frProgressNote').hidden = true;
+      $('#frProgressSub').textContent = cfg.failSub;
+      noteEl.hidden = true;
       $('#frProgressActions').hidden = false;
+      return false;
     };
 
-    // 1) 초기화
+    // 1) 작업
     setStep('reset', 'active');
-    msgEl.textContent = '설정과 데이터를 공장 출고 상태로 되돌리는 중입니다…';
+    msgEl.textContent = cfg.msgTask;
     let res;
     try {
-      [res] = await Promise.all([
-        apiFetch('/api/maintenance/factory-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-        new Promise((r) => setTimeout(r, FR_RESET_MS)),
-      ]);
+      [res] = await Promise.all([cfg.action(), new Promise((r) => setTimeout(r, TASK_MIN_MS))]);
     } catch {
-      fail('reset', '서버에 연결할 수 없습니다. 설정은 바뀌지 않았을 수 있습니다.');
-      return;
+      return fail('reset', '서버에 연결할 수 없습니다. 설정은 바뀌지 않았을 수 있습니다.');
     }
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
-      fail('reset', `초기화 실패: ${errText(e.error) ?? `HTTP ${res.status}`}`);
-      return;
+      return fail('reset', `${cfg.failPrefix}: ${errText(e.error) ?? `HTTP ${res.status}`}`);
     }
     setStep('reset', 'done', '완료');
 
-    // 2) 재부팅
+    // 2) 재시작(프로그램 재시작 요청) 또는 재부팅(장치가 스스로)
     phase = 'reboot'; phaseStart = Date.now();
     setStep('reboot', 'active');
-    msgEl.textContent = '초기화가 끝났습니다. 장치가 재부팅을 시작하기를 기다리는 중입니다…';
-    const result = await waitForDevice({
-      maxSec: 180, assumeDoneSec: 60,
-      onDown: () => { msgEl.textContent = '장치를 재부팅하는 중입니다…'; },
-    });
-    if (result !== 'up') {
-      fail('reboot', '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.');
-      return;
+    msgEl.textContent = cfg.msgWait;
+    if (cfg.restart) {
+      try {
+        const r = await apiFetch('/api/system/restart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        if (!r.ok) {
+          const e = await r.json().catch(() => ({}));
+          return fail('reboot', `재시작 실패: ${errText(e.error) ?? `HTTP ${r.status}`} — 위쪽 [재시작] 단추로 다시 시도하세요.`);
+        }
+      } catch { /* 응답 전에 내려갔을 수 있다 — 아래에서 다시 연결되는지 본다 */ }
     }
+    const result = await waitForDevice({ ...cfg.wait, onDown: () => { msgEl.textContent = cfg.msgDown; } });
+    if (result !== 'up') return fail('reboot', '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.');
 
     // 3) 다시 연결 — 단계가 넘어가는 것이 보이도록 잠깐 '확인 중'을 보여 준 뒤 완료로 바꾼다
     setStep('reboot', 'done', '완료');
     phase = 'ready'; phaseStart = Date.now();
     setStep('ready', 'active', '확인 중');
     msgEl.textContent = '장치가 다시 켜졌습니다. 연결을 확인하는 중입니다…';
-    await new Promise((r) => setTimeout(r, FR_READY_MS));
+    await new Promise((r) => setTimeout(r, TASK_READY_MS));
     clearInterval(timer);
     setStep('ready', 'done', '연결됨');
     setPct(100);
-    $('#frProgressSub').textContent = '공장 초기화가 끝났습니다.';
+    $('#frProgressSub').textContent = cfg.doneSub;
 
     // 화면이 갑자기 바뀌지 않게 5초를 세고 로그인 화면으로 간다
-    for (let left = FR_LEAVE_SEC; left > 0; left--) {
+    for (let left = TASK_LEAVE_SEC; left > 0; left--) {
       msgEl.textContent = `곧 로그인 화면으로 이동합니다… ${left}초`;
       await new Promise((r) => setTimeout(r, 1000));
     }
     window.location.replace('./login.html');
+    return true;
+  }
+
+  // 공장 초기화: 초기화(서버) → 장치가 스스로 재부팅(응답 뒤 15초 안에 시작) → 다시 연결
+  function runFactoryReset() {
+    return runDeviceTask({
+      kind: 'reset', icon: '✕', title: '공장 초기화',
+      stepTask: '설정·데이터 초기화', stepRestart: '장치 재부팅',
+      noteHtml: '초기화 뒤 관리자 계정은 <b>admin / admin</b> 입니다.',
+      msgTask: '설정과 데이터를 공장 출고 상태로 되돌리는 중입니다…',
+      msgWait: '초기화가 끝났습니다. 장치가 재부팅을 시작하기를 기다리는 중입니다…',
+      msgDown: '장치를 재부팅하는 중입니다…',
+      failPrefix: '초기화 실패', failSub: '공장 초기화를 끝내지 못했습니다.', doneSub: '공장 초기화가 끝났습니다.',
+      action: () => apiFetch('/api/maintenance/factory-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+      restart: false, rebootMs: 40000, wait: { maxSec: 180, assumeDoneSec: 60 },
+    });
+  }
+
+  // 복원: 백업 내용 적용(서버) → 프로그램 재시작(복원한 내용은 재시작 뒤에 반영된다) → 다시 연결
+  function runRestore(restoreId, options) {
+    return runDeviceTask({
+      kind: 'restore', icon: '↥', title: '전체 파라미터 복원',
+      stepTask: '백업 내용 복원', stepRestart: '장치 재시작',
+      noteHtml: '복원한 내용은 재시작한 뒤에 적용됩니다. 끝나면 다시 로그인하세요.',
+      msgTask: '백업 파일의 내용으로 설정을 되돌리는 중입니다…',
+      msgWait: '복원이 끝났습니다. 장치를 재시작하는 중입니다…',
+      msgDown: '장치를 재시작하는 중입니다…',
+      failPrefix: '복원 실패', failSub: '복원을 끝내지 못했습니다.', doneSub: '복원이 끝났습니다.',
+      action: () => apiFetch('/api/maintenance/restore/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restoreId, options }) }),
+      restart: true, rebootMs: 10000, wait: { maxSec: 120, assumeDoneSec: 15 },
+    });
   }
 
   $('#frProgressClose')?.addEventListener('click', () => { $('#frProgressModal').hidden = true; });
