@@ -45,6 +45,7 @@ function clearAuth() {
 const SESSION_EXEMPT = ["/api/login", "/api/logout", "/api/session"];
 const isSessionExempt = (path) => SESSION_EXEMPT.some((p) => path.startsWith(p));
 let _sessionExpired = false;
+let _waitingRestart = false;   // waitForDevice()가 기다리는 동안 true
 
 async function apiFetch(path, options = {}) {
   const token   = getToken();
@@ -58,6 +59,10 @@ async function apiFetch(path, options = {}) {
 }
 
 function onSessionExpired() {
+  // 재시작·재부팅을 기다리는 중에는 넘어가지 않는다 — 장치가 다시 켜지면 예전 세션이 모두 끝나 있어
+  // 상단 바·하단 바의 주기 요청이 401을 받는데, 그때 바로 로그인 화면으로 가면 진행 창이 끝까지 보이지 않는다.
+  // (기다리는 쪽이 끝나면 스스로 로그인 화면으로 보낸다)
+  if (_waitingRestart) return;
   if (_sessionExpired) return;   // 동시에 여러 요청이 401을 받아도 한 번만
   _sessionExpired = true;
   clearAuth();
@@ -186,6 +191,7 @@ function errText(error) {
 //                 (프로그램 재시작은 몇 초, 장치 재부팅은 시작까지 15초쯤 걸리므로 재부팅은 넉넉히 준다)
 //   onDown        내려간 것을 처음 봤을 때 한 번 부른다(진행 표시용)
 function waitForDevice({ maxSec = 120, assumeDoneSec = 15, onDown = null } = {}) {
+  _waitingRestart = true;   // 기다리는 동안 401이 와도 로그인 화면으로 넘어가지 않게(onSessionExpired)
   return new Promise((resolve) => {
     const started = Date.now();
     let sawDown = false;

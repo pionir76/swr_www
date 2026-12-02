@@ -1252,7 +1252,6 @@
     };
     const fill = $('#frBarFill'), pctEl = $('#frProgressPct'), msgEl = $('#frProgressMsg');
     const setPct = (v) => { const p = Math.max(0, Math.min(100, Math.round(v))); fill.style.width = `${p}%`; pctEl.textContent = `${p}%`; };
-    const elapsed = (t0) => `${Math.floor((Date.now() - t0) / 1000)}초`;
 
     // 처음 상태
     ['reset', 'reboot', 'ready'].forEach((n) => setStep(n, ''));
@@ -1269,11 +1268,9 @@
       const t = Date.now() - phaseStart;
       if (phase === 'reset') {
         setPct(Math.min(35, (t / FR_RESET_MS) * 35));
-        steps('reset').querySelector('em').textContent = elapsed(phaseStart);
       } else if (phase === 'reboot') {
         // 기준 시간까지는 고르게, 그 뒤로는 90%에서 기다린다
         setPct(35 + Math.min(55, (t / FR_REBOOT_MS) * 55));
-        steps('reboot').querySelector('em').textContent = elapsed(phaseStart);
       } else if (phase === 'ready') {
         setPct(90 + Math.min(10, (t / FR_READY_MS) * 10));
       }
@@ -1322,7 +1319,7 @@
     }
 
     // 3) 다시 연결 — 단계가 넘어가는 것이 보이도록 잠깐 '확인 중'을 보여 준 뒤 완료로 바꾼다
-    setStep('reboot', 'done', elapsed(phaseStart));
+    setStep('reboot', 'done', '완료');
     phase = 'ready'; phaseStart = Date.now();
     setStep('ready', 'active', '확인 중');
     msgEl.textContent = '장치가 다시 켜졌습니다. 연결을 확인하는 중입니다…';
