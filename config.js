@@ -93,7 +93,8 @@ const Session = {
 // GET /api/system/info의 info로 만든다(사이드바 아래, 시스템 설정 → 시스템 정보).
 // buildTime은 UTC(끝에 Z)라 브라우저 현지 시각으로 바꿔 보여 준다.
 function versionLabel(info) {
-  return info?.ver != null ? `v${info.ver}.${info.rev ?? 0}` : '';
+  // 버전 2자리 + 리비전 3자리: ver 1, rev 0 → V01R000
+  return info?.ver != null ? `V${String(info.ver).padStart(2, '0')}R${String(info.rev ?? 0).padStart(3, '0')}` : '';
 }
 function buildLabel(info) {
   if (!info?.buildCommit) return null;

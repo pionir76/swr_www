@@ -128,6 +128,25 @@ input:disabled {
   gap: 8px;
 }
 
+/* 메뉴 맨 아래: 제품명·저작권(메뉴를 접으면 숨긴다) */
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 6px 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-2);
+}
+
+.sidebar-footer strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .nav-item {
   display: flex;
   align-items: center;
@@ -449,9 +468,20 @@ body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manage
   background: currentColor;
   vertical-align: -0.14em;
 }
+/* 요약 카드 원 안의 그림 아이콘(대시보드 KPI, 실시간·사용자 요약) — 같은 마스크 방식 */
+.kpi-icon .hi,
+.summary-icon .hi,
+.user-summary-icon .hi {
+  width: 1.1em;
+  height: 1.1em;
+  background: currentColor;
+}
+.hi--users        { -webkit-mask: url(assets/icons/users.svg) center / contain no-repeat; mask: url(assets/icons/users.svg) center / contain no-repeat; }
+.hi--user-off     { -webkit-mask: url(assets/icons/user_off.svg) center / contain no-repeat; mask: url(assets/icons/user_off.svg) center / contain no-repeat; }
 .hi--port-field   { -webkit-mask: url(assets/icons/port_field.svg) center / contain no-repeat; mask: url(assets/icons/port_field.svg) center / contain no-repeat; }
 .hi--port-service { -webkit-mask: url(assets/icons/port_service.svg) center / contain no-repeat; mask: url(assets/icons/port_service.svg) center / contain no-repeat; }
 .hi--device       { -webkit-mask: url(assets/icons/device_nav.svg) center / contain no-repeat; mask: url(assets/icons/device_nav.svg) center / contain no-repeat; }
+.hi--link-off     { -webkit-mask: url(assets/icons/link_off.svg) center / contain no-repeat; mask: url(assets/icons/link_off.svg) center / contain no-repeat; }
 .hi--register     { -webkit-mask: url(assets/icons/register_nav.svg) center / contain no-repeat; mask: url(assets/icons/register_nav.svg) center / contain no-repeat; }
 .hi--realtime     { -webkit-mask: url(assets/icons/realtime_nav.svg) center / contain no-repeat; mask: url(assets/icons/realtime_nav.svg) center / contain no-repeat; }
 .hi--detail       { -webkit-mask: url(assets/icons/detail.svg) center / contain no-repeat; mask: url(assets/icons/detail.svg) center / contain no-repeat; }
@@ -682,13 +712,18 @@ body.sidebar-collapsed {
 }
 
 body.sidebar-collapsed .brand-text,
-body.sidebar-collapsed .nav-item span:last-child,
+body.sidebar-collapsed .sidebar-footer,
+body.sidebar-collapsed .nav-item span:last-child {
+  display: none;
+}
+
 body.sidebar-collapsed .brand {
   justify-content: center;
 }
 
 body.sidebar-collapsed .nav-item {
   justify-content: center;
+  padding: 0;
 }
 
 @media (max-width: 980px) {
@@ -697,6 +732,7 @@ body.sidebar-collapsed .nav-item {
   }
 
   .brand-text,
+  .sidebar-footer,
   .nav-item span:last-child {
     display: none;
   }

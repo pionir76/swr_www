@@ -23,9 +23,9 @@
   "topbar.ok": "OK",
   "topbar.error": "Error",
 
-  "login.pageTitle": "SmartRoute — Login",
+  "login.pageTitle": "SWR100 — Login",
   "login.title": "Login",
-  "login.subtitle": "Sign in to the SmartRoute management system",
+  "login.subtitle": "Sign in to the SWR100 management console",
   "login.usernameLabel": "Username",
   "login.usernamePlaceholder": "Enter your username",
   "login.passwordLabel": "Password",

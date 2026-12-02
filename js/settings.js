@@ -277,7 +277,7 @@
 
   // ── POST /api/system/restart ──────────────────────────────────────
   async function restart() {
-    if (!window.confirm('SmartRoute 프로그램을 재시작합니다(장치 전원은 꺼지지 않습니다).\n몇 초 동안 데이터 수집과 화면 접속이 끊깁니다. 계속하시겠습니까?')) return;
+    if (!window.confirm('SWR100 프로그램을 재시작합니다(장치 전원은 꺼지지 않습니다).\n몇 초 동안 데이터 수집과 화면 접속이 끊깁니다. 계속하시겠습니까?')) return;
     const btn = $('#netRestartBtn');
     if (btn) btn.disabled = true;
     try {

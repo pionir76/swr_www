@@ -139,10 +139,21 @@ html, body {
   flex-shrink: 0;
 }
 
+/* 제품명 두 줄: 모델명(SWR100) + 풀이(Smart Web Router) */
 .brand-name {
-  font-size: 22px;
+  display: flex;
+  flex-direction: column;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.brand-name small {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted, #8fa3bf);
 }
 
 /* ── Heading ─────────────────────────────────────────────────────────────────── */

@@ -77,7 +77,7 @@ def banner(title, active, nav=True, status_widget=None):
     return out
 
 def footer():
-    return [label(24, H - 30, 600, 20, 'CLIMA-LINK  ·  Powered by SmartRoute', size=11, color='#5b6d86')]
+    return [label(24, H - 30, 600, 20, 'CLIMA-LINK  ·  Powered by SWR100', size=11, color='#5b6d86')]
 
 def screen(id_, title, widgets, size=(W, H), background=BG):
     return {'id': id_, 'title': title,

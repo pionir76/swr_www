@@ -23,9 +23,9 @@
   "topbar.ok": "正常",
   "topbar.error": "错误",
 
-  "login.pageTitle": "SmartRoute — 登录",
+  "login.pageTitle": "SWR100 — 登录",
   "login.title": "登录",
-  "login.subtitle": "登录 SmartRoute 管理系统",
+  "login.subtitle": "登录 SWR100 管理界面",
   "login.usernameLabel": "用户名",
   "login.usernamePlaceholder": "请输入用户名",
   "login.passwordLabel": "密码",

@@ -23,9 +23,9 @@
   "topbar.ok": "정상",
   "topbar.error": "오류",
 
-  "login.pageTitle": "SmartRoute — 로그인",
+  "login.pageTitle": "SWR100 — 로그인",
   "login.title": "로그인",
-  "login.subtitle": "SmartRoute 관리 시스템에 접속하세요",
+  "login.subtitle": "SWR100 관리 화면에 접속하세요",
   "login.usernameLabel": "사용자 ID",
   "login.usernamePlaceholder": "사용자 ID를 입력하세요",
   "login.passwordLabel": "비밀번호",
