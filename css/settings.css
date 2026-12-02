@@ -143,7 +143,23 @@
 
 /* 네트워크 탭: 넓은 모니터에서 가로로 늘어지지 않게 최대 너비 */
 .tab-content[data-tab="settings"] { max-width: 1320px; }
-.net-fixed-note { margin: 12px 2px 0; color: #7a8fa6; font-size: 12.5px; }
+/* 포트 카드의 [주소 설정](관리자) */
+.net-card-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.net-card-actions .btn { height: 32px; padding: 0 14px; font-size: 13px; }
+
+/* 포트 주소 설정 창 */
+#netAddrModal label small { color: #7a8fa6; font-weight: 500; margin-left: 6px; }
+.net-addr-warn {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.08);
+  color: #fcd34d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.net-addr-actions > span { flex: 1; }
 .network-card-head p { margin: 5px 0 0; color: #8ea1b9; font-size: 13px; }
 
 /* ── 상태 / 설정 칩 ─────────────────────────────────────────────── */
@@ -1451,11 +1467,13 @@
 }
 
 /* 복원일 때는 빨간 강조 대신 파란 강조(공장 초기화와 구분) */
+.fr-progress-card[data-kind="network"],
 .fr-progress-card[data-kind="restore"] {
   border-color: rgba(47, 128, 255, 0.4);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 32px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(47, 128, 255, 0.1);
 }
 
+.fr-progress-card[data-kind="network"] .maintenance-icon,
 .fr-progress-card[data-kind="restore"] .maintenance-icon {
   color: var(--blue-2);
   background: rgba(47, 128, 255, 0.14);

@@ -29,7 +29,6 @@
           <div class="network-card net-loading">불러오는 중…</div>
         </div>
         <p class="net-stale-note" id="netStale" hidden>장치와 통신이 끊겼습니다. 이 PC가 연결된 포트의 케이블을 확인하세요.</p>
-        <p class="net-fixed-note">포트 주소는 장치에 고정되어 있습니다.</p>
       </article>
 
       <!-- 우: RS485 + Modbus -->
@@ -441,6 +440,7 @@
                 <li>시스템 설정이 공장 기본값으로 초기화됩니다.</li>
                 <li>로그, 로그인 이력, 트렌드 기록 파일이 전부 삭제됩니다.</li>
                 <li>시간대(Asia/Seoul)와 NTP(켬)가 기본값으로 돌아가고, 관리자 비밀번호는 admin이 됩니다.</li>
+                <li>이더넷 포트 주소도 기본값(필드 192.168.0.150, 서비스 192.168.1.150)으로 돌아갑니다.</li>
                 <li>초기화가 끝나면 장치가 재부팅됩니다(약 1분). 모든 사용자의 접속이 끊깁니다.</li>
                 <li>이 작업은 되돌릴 수 없습니다.</li>
               </ul>
@@ -657,6 +657,46 @@
       <div class="modal-actions">
         <button class="btn ghost" type="button" id="trendDeleteAllModalCancel">취소</button>
         <button class="btn danger" type="button" id="trendDeleteAllModalConfirm">전체 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 포트 주소 설정(관리자) — 한 번에 한 포트만 바꾼다. 저장하면 장치가 재부팅된다 -->
+  <div class="modal-backdrop" id="netAddrModal" hidden>
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-head">
+        <h2 id="netAddrTitle">포트 주소 설정</h2>
+        <button class="modal-close" type="button" id="netAddrClose">×</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label>IP 주소</label>
+          <input class="input" id="netAddrIp" inputmode="decimal" autocomplete="off" placeholder="192.168.0.150" />
+        </div>
+        <div class="form-field">
+          <label>서브넷 마스크</label>
+          <select class="input" id="netAddrPrefix"></select>
+        </div>
+        <div class="form-field full">
+          <label>게이트웨이 <small id="netAddrGwNote"></small></label>
+          <input class="input" id="netAddrGw" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 둠" />
+        </div>
+        <div class="form-field">
+          <label>DNS 1</label>
+          <input class="input" id="netAddrDns1" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 둠" />
+        </div>
+        <div class="form-field">
+          <label>DNS 2</label>
+          <input class="input" id="netAddrDns2" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 둠" />
+        </div>
+      </div>
+      <p class="net-addr-warn" id="netAddrWarn"></p>
+      <p class="form-error" id="netAddrError" hidden></p>
+      <div class="modal-actions net-addr-actions">
+        <button class="btn ghost" type="button" id="netAddrDefault">기본값으로</button>
+        <span></span>
+        <button class="btn ghost" type="button" id="netAddrCancel">취소</button>
+        <button class="btn primary" type="button" id="netAddrSave">저장</button>
       </div>
     </div>
   </div>

@@ -124,7 +124,21 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 // 서버는 오류를 { "error": "영어 문구" }로 돌려준다. 화면에 보여 줄 때는 errText()를 거친다.
 // 표에 없는 문구는 원문 그대로 보여 준다(숨기는 것보다 낫다). 문구가 없으면 null.
 //   사용: showMsg(errText(data.error) ?? `저장 실패 (${res.status})`)
+// 포트 주소 오류 문구의 포트 이름(field/service) → 화면 이름
+const _portKo = (role) => (role === 'service' ? '서비스 포트' : '필드 포트');
 const API_ERRORS = [
+  // 포트 주소 설정(PUT /api/system/network) — 화면이 먼저 막지만 서버가 거절했을 때도 한글로
+  [/^Invalid IP address for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 IP 주소 형식이 올바르지 않습니다.`],
+  [/^IP address for the (\w+) port is not a usable host address/i,         (m) => `${_portKo(m[1])}에 쓸 수 없는 IP 주소입니다.`],
+  [/^IP address for the (\w+) port is the network or broadcast address/i,  (m) => `${_portKo(m[1])}의 IP 주소가 그 대역의 네트워크 주소나 브로드캐스트 주소입니다.`],
+  [/^Prefix length for the (\w+) port must be/i,                           (m) => `${_portKo(m[1])}의 서브넷 마스크가 허용 범위(/8~/30) 밖입니다.`],
+  [/^Invalid gateway for the (\w+) port/i,                                 (m) => `${_portKo(m[1])}의 게이트웨이 형식이 올바르지 않습니다.`],
+  [/^Gateway for the (\w+) port is outside its subnet/i,                   (m) => `${_portKo(m[1])}의 게이트웨이가 포트 대역 밖에 있습니다.`],
+  [/^Gateway for the (\w+) port is the port's own address/i,               (m) => `${_portKo(m[1])}의 게이트웨이가 IP 주소와 같습니다.`],
+  [/^Invalid DNS server for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 DNS 형식이 올바르지 않습니다.`],
+  [/^At most 2 DNS servers per port/i,                                     'DNS는 포트마다 2개까지 넣을 수 있습니다.'],
+  [/^The field and service port subnets overlap/i,                         '필드 포트와 서비스 포트의 대역이 겹칩니다. 두 포트는 서로 다른 대역이어야 합니다.'],
+  [/^Only one port can have a gateway/i,                                   '게이트웨이는 한 포트에만 둘 수 있습니다.'],
   [/^Permission denied|role required$/i,                 '이 작업을 할 권한이 없습니다.'],
   [/^Polling is running/i,                               '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
   [/^Stop polling before/i,                              '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
@@ -193,7 +207,9 @@ function errText(error) {
 //   assumeDoneSec 내려가는 것을 못 봤어도 이 시간이 지나 응답이 있으면 끝난 것으로 본다
 //                 (프로그램 재시작은 몇 초, 장치 재부팅은 시작까지 15초쯤 걸리므로 재부팅은 넉넉히 준다)
 //   onDown        내려간 것을 처음 봤을 때 한 번 부른다(진행 표시용)
-function waitForDevice({ maxSec = 120, assumeDoneSec = 15, onDown = null } = {}) {
+// base를 주면 그 주소(예: 'http://10.0.5.20')를 본다 — 포트 주소를 바꾼 뒤 새 주소가 열리는지 확인할 때.
+// 다른 주소라 응답 내용은 읽지 못하고(no-cors) 응답이 왔는지만 본다.
+function waitForDevice({ maxSec = 120, assumeDoneSec = 15, onDown = null, base = null } = {}) {
   _waitingRestart = true;   // 기다리는 동안 401이 와도 로그인 화면으로 넘어가지 않게(onSessionExpired)
   return new Promise((resolve) => {
     const started = Date.now();
@@ -201,8 +217,14 @@ function waitForDevice({ maxSec = 120, assumeDoneSec = 15, onDown = null } = {})
     const tick = async () => {
       let up = false;
       try {
-        const res = await fetch(`${API_BASE}/api/system/language`, { cache: 'no-store' });   // 인증이 필요 없는 조회
-        up = res.ok;
+        if (base) {
+          // 이 PC가 새 대역에 없으면 요청이 오래 매달릴 수 있어 3초에서 끊는다
+          await fetch(`${base}/api/system/language`, { cache: 'no-store', mode: 'no-cors', signal: AbortSignal.timeout(3000) });
+          up = true;
+        } else {
+          const res = await fetch(`${API_BASE}/api/system/language`, { cache: 'no-store' });   // 인증이 필요 없는 조회
+          up = res.ok;
+        }
       } catch { /* 아직 내려가 있음 */ }
       if (!up && !sawDown) { sawDown = true; onDown?.(); }
       const sec = (Date.now() - started) / 1000;

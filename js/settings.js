@@ -64,10 +64,11 @@
     fillModbus(cfg.modbusServer);
   }
 
-  // ── 네트워크 포트(보기 전용): GET /api/system/network ─────────────
-  // 포트 주소는 OS 이미지가 고정한다. ports[0] = 필드 포트(위쪽), ports[1] = 서비스 포트(아래쪽).
+  // ── 네트워크 포트: GET /api/system/network ─────────────
+  // ports[0] = 필드 포트(위쪽), ports[1] = 서비스 포트(아래쪽). 주소는 관리자가 [주소 설정]으로 바꾼다(아래 "포트 주소 설정").
   // 리눅스 이름(eth0/eth1)은 위아래와 반대라 화면에는 역할 이름만 쓴다.
   let _ports = [];   // 마지막 응답 — 트래픽 블록 이름(리눅스 이름 → 역할)에도 씀
+  let _requestPort = null;   // 지금 접속 중인 포트의 역할(서버가 알려 줌. 없으면 브라우저 주소와 포트 IP를 비교)
   const esc = escHtml;   // config.js 공용
 
   // 응답이 없으면(이 PC가 연결된 포트의 케이블이 빠짐, 장치 꺼짐 등) 마지막 상태를 그대로 두지
@@ -84,7 +85,9 @@
     try {
       const res = await apiFetch('/api/system/network', { signal: ctl.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      _ports = (await res.json()).ports ?? [];
+      const data = await res.json();
+      _ports = data.ports ?? [];
+      _requestPort = data.requestPort ?? _ports.find((pt) => pt.ipAddress && pt.ipAddress === location.hostname)?.role ?? null;
       _portsStale = false;
       renderPorts();
     } catch (err) {
@@ -136,6 +139,7 @@
             <dt>MAC</dt><dd class="mono">${dash(pt.macAddress)}</dd>
             <dt>누적 수신 / 송신</dt><dd>${fmtBytes(pt.rxBytes)} / ${fmtBytes(pt.txBytes)}</dd>
           </dl>
+          ${Session.can('admin') && pt.present && !_portsStale ? `<div class="net-card-actions"><button class="btn ghost" type="button" data-net-edit="${esc(pt.role)}">주소 설정</button></div>` : ''}
         </div>`;
     }).join('') || '<div class="network-card net-loading">포트 정보가 없습니다</div>';
     const note = $('#netStale');
@@ -1284,6 +1288,17 @@
       const e = await res.json().catch(() => ({}));
       return fail('reset', `${cfg.failPrefix}: ${errText(e.error) ?? `HTTP ${res.status}`}`);
     }
+    // 서버가 바뀐 것이 없다고 답하면(rebooting: false) 재부팅을 기다리지 않고 창을 닫는다
+    if (cfg.unchangedText) {
+      const body = await res.clone().json().catch(() => ({}));
+      if (body.rebooting === false) {
+        clearInterval(timer);
+        holdSessionRedirect(false);
+        modal.hidden = true;
+        window.alert(cfg.unchangedText);
+        return false;
+      }
+    }
     setStep('reset', 'done', '완료');
 
     // 2) 재시작(프로그램 재시작 요청) 또는 재부팅(장치가 스스로)
@@ -1300,7 +1315,7 @@
       } catch { /* 응답 전에 내려갔을 수 있다 — 아래에서 다시 연결되는지 본다 */ }
     }
     const result = await waitForDevice({ ...cfg.wait, onDown: () => { msgEl.textContent = cfg.msgDown; } });
-    if (result !== 'up') return fail('reboot', '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.');
+    if (result !== 'up') return fail('reboot', cfg.msgTimeout ?? '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.');
 
     // 3) 다시 연결 — 단계가 넘어가는 것이 보이도록 잠깐 '확인 중'을 보여 준 뒤 완료로 바꾼다
     setStep('reboot', 'done', '완료');
@@ -1318,7 +1333,7 @@
       msgEl.textContent = `곧 로그인 화면으로 이동합니다… ${left}초`;
       await new Promise((r) => setTimeout(r, 1000));
     }
-    window.location.replace('./login.html');
+    window.location.replace(cfg.leaveUrl ?? './login.html');
     return true;
   }
 
@@ -1353,6 +1368,151 @@
   }
 
   $('#frProgressClose')?.addEventListener('click', () => { $('#frProgressModal').hidden = true; });
+
+  // ── 포트 주소 설정(관리자) ───────────────────────────────────────
+  // 포트 카드의 [주소 설정] → 입력 창 → PUT /api/system/network(그 포트 하나만 보냄) → 장치 재부팅 → 다시 연결.
+  // 한 번에 한 포트만 바꾼다 — 주소를 잘못 넣어도 다른 포트로 접속해 고칠 수 있게.
+  // 접속 중인 포트를 바꾸면 새 주소가 열리는지 확인한 뒤 새 주소의 로그인 화면으로 간다.
+  const NET_DEFAULTS = {
+    field:   { ipAddress: '192.168.0.150', prefixLength: 24, gateway: '192.168.0.1', dns: ['8.8.8.8'] },
+    service: { ipAddress: '192.168.1.150', prefixLength: 24, gateway: '', dns: [] },
+  };
+  let _netEditRole = null;
+  // 포트의 저장된 설정(configured). 없으면 실제 상태 값 — 케이블이 빠져 실제 주소가 비어 있어도 설정은 보이게
+  const netCfg = (pt) => (pt ? { role: pt.role, ...(pt.configured ?? pt) } : null);
+
+  // IPv4 글자 → 32비트 수(틀리면 null)
+  function ipToInt(text) {
+    const m = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(String(text).trim());   // 앞자리 0은 서버가 받지 않는다
+    if (!m) return null;
+    const p = m.slice(1).map(Number);
+    return p.some((n) => n > 255) ? null : ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+  }
+  const prefixMask = (len) => (len === 0 ? 0 : (0xFFFFFFFF << (32 - len)) >>> 0);
+  const intToIp = (n) => [24, 16, 8, 0].map((s) => (n >>> s) & 255).join('.');
+  const netOf = (ip, len) => (ip & prefixMask(len)) >>> 0;
+
+  // 입력 검사 — 서버도 같은 것을 거절한다. 문제가 있으면 안내 글자, 없으면 null
+  function checkNetAddr(v, other) {
+    const ip = ipToInt(v.ipAddress);
+    if (ip === null) return 'IP 주소 형식이 올바르지 않습니다(예: 192.168.0.150).';
+    const first = ip >>> 24;
+    if (first === 0 || first === 127 || first >= 224 || (first === 169 && ((ip >>> 16) & 255) === 254))
+      return '이 IP 주소는 쓸 수 없습니다.';
+    const mask = prefixMask(v.prefixLength), net = netOf(ip, v.prefixLength);
+    if (ip === net || ip === ((net | ~mask) >>> 0)) return 'IP 주소가 그 대역의 네트워크 주소나 브로드캐스트 주소입니다.';
+    if (v.gateway) {
+      const gw = ipToInt(v.gateway);
+      if (gw === null) return '게이트웨이 형식이 올바르지 않습니다.';
+      if (netOf(gw, v.prefixLength) !== net || gw === net || gw === ((net | ~mask) >>> 0)) return '게이트웨이가 이 포트의 대역 밖에 있습니다.';
+      if (gw === ip) return '게이트웨이가 IP 주소와 같습니다.';
+      if (other?.gateway) return '게이트웨이는 한 포트에만 둘 수 있습니다.';
+    }
+    if (v.dns.some((d) => ipToInt(d) === null)) return 'DNS 형식이 올바르지 않습니다.';
+    const oip = other?.ipAddress ? ipToInt(other.ipAddress) : null;
+    if (oip !== null && other.prefixLength > 0) {
+      const len = Math.min(v.prefixLength, other.prefixLength);   // 더 넓은 쪽 기준으로 겹치는지 본다
+      if (netOf(ip, len) === netOf(oip, len)) return `${PORT_ROLE[other.role]?.name ?? '다른 포트'}와 대역이 겹칩니다. 두 포트는 서로 다른 대역이어야 합니다.`;
+    }
+    return null;
+  }
+
+  function fillNetAddr(v) {
+    $('#netAddrIp').value = v.ipAddress ?? '';
+    $('#netAddrPrefix').value = String(v.prefixLength > 0 ? v.prefixLength : 24);
+    $('#netAddrGw').value = v.gateway ?? '';
+    const dns = Array.isArray(v.dns) ? v.dns : [];
+    $('#netAddrDns1').value = dns[0] ?? '';
+    $('#netAddrDns2').value = dns[1] ?? '';
+  }
+  function readNetAddr() {
+    return {
+      ipAddress: $('#netAddrIp').value.trim(),
+      prefixLength: Number($('#netAddrPrefix').value),
+      gateway: $('#netAddrGw').value.trim(),
+      dns: [$('#netAddrDns1').value.trim(), $('#netAddrDns2').value.trim()].filter(Boolean),
+    };
+  }
+
+  function openNetAddr(role) {
+    const pt = _ports.find((x) => x.role === role);
+    if (!pt) return;
+    _netEditRole = role;
+    const other = netCfg(_ports.find((x) => x.role !== role));
+    const sel = $('#netAddrPrefix');
+    if (!sel.options.length) {
+      for (let len = 30; len >= 8; len--) sel.add(new Option(`${intToIp(prefixMask(len))}  (/${len})`, String(len)));
+    }
+    $('#netAddrTitle').textContent = `${PORT_ROLE[role]?.name ?? role} 주소 설정`;
+    fillNetAddr(netCfg(pt));
+    // 게이트웨이는 한 포트에만 — 다른 포트에 있으면 이 칸은 잠근다
+    const gwLocked = !!other?.gateway;
+    $('#netAddrGw').disabled = gwLocked;
+    if (gwLocked) $('#netAddrGw').value = '';
+    $('#netAddrGwNote').textContent = gwLocked ? `${PORT_ROLE[other.role]?.name ?? '다른 포트'}에 있어 여기에는 둘 수 없습니다` : '';
+    $('#netAddrWarn').textContent = _requestPort === role
+      ? '지금 접속 중인 포트입니다. 저장하면 장치가 재부팅되고, 새 주소로 다시 접속해야 합니다.'
+      : '저장하면 장치가 재부팅되고 약 1분 동안 데이터 수집이 멈춥니다.';
+    $('#netAddrError').hidden = true;
+    $('#netAddrModal').hidden = false;
+    $('#netAddrIp').focus();
+  }
+  const closeNetAddr = () => { $('#netAddrModal').hidden = true; _netEditRole = null; };
+
+  // 저장: 포트 주소 저장(서버) → 장치가 스스로 재부팅 → 다시 연결
+  function runNetAddr(role, v) {
+    const moved = _requestPort === role && v.ipAddress !== location.hostname;   // 접속 중인 주소가 바뀐다
+    const base = moved ? `${location.protocol}//${v.ipAddress}${location.port ? `:${location.port}` : ''}` : null;
+    return runDeviceTask({
+      kind: 'network', icon: '⇄', title: `${PORT_ROLE[role]?.name ?? role} 주소 변경`,
+      stepTask: '주소 저장', stepRestart: '장치 재부팅',
+      noteHtml: moved ? `새 주소는 <b>${esc(base)}</b> 입니다.` : '재부팅 뒤에는 다시 로그인하세요.',
+      msgTask: '새 주소를 저장하는 중입니다…',
+      msgWait: '저장했습니다. 장치가 재부팅을 시작하기를 기다리는 중입니다…',
+      msgDown: '장치를 재부팅하는 중입니다…',
+      msgTimeout: moved ? `새 주소로 연결되지 않습니다. 이 PC의 네트워크 설정을 새 대역에 맞춘 뒤 ${base} 로 접속하세요.` : null,
+      unchangedText: '바뀐 내용이 없어 저장하지 않았습니다.',
+      failPrefix: '주소 변경 실패', failSub: moved ? '새 주소로 다시 연결하지 못했습니다.' : '주소 변경을 끝내지 못했습니다.', doneSub: '주소를 바꿨습니다.',
+      action: () => apiFetch('/api/system/network', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ports: [{ role, ...v }] }) }),
+      restart: false, rebootMs: 40000, wait: { maxSec: 180, assumeDoneSec: 60, base },
+      leaveUrl: moved ? `${base}/login.html` : null,
+    });
+  }
+
+  $('#netPorts')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-net-edit]');
+    if (btn) openNetAddr(btn.dataset.netEdit);
+  });
+  $('#netAddrClose')?.addEventListener('click', closeNetAddr);
+  $('#netAddrCancel')?.addEventListener('click', closeNetAddr);
+  $('#netAddrDefault')?.addEventListener('click', () => {
+    const d = NET_DEFAULTS[_netEditRole];
+    if (!d) return;
+    const gwLocked = $('#netAddrGw').disabled;
+    fillNetAddr({ ...d, gateway: gwLocked ? '' : d.gateway });
+    $('#netAddrError').hidden = true;
+  });
+  $('#netAddrSave')?.addEventListener('click', () => {
+    const role = _netEditRole;
+    const pt = _ports.find((x) => x.role === role);
+    if (!pt) return;
+    const v = readNetAddr();
+    const errEl = $('#netAddrError');
+    errEl.hidden = true;
+    const show = (text) => { errEl.textContent = text; errEl.hidden = false; };
+    const problem = checkNetAddr(v, netCfg(_ports.find((x) => x.role !== role)));
+    if (problem) { show(problem); return; }
+    const cur = netCfg(pt);
+    const same = v.ipAddress === cur.ipAddress && v.prefixLength === cur.prefixLength && v.gateway === (cur.gateway ?? '')
+      && v.dns.join(',') === (Array.isArray(cur.dns) ? cur.dns : []).join(',');
+    if (same) { show('바뀐 내용이 없습니다.'); return; }
+    const name = PORT_ROLE[role]?.name ?? role;
+    const moved = _requestPort === role && v.ipAddress !== location.hostname;
+    if (!window.confirm(`${name}의 주소를 ${v.ipAddress} / ${v.prefixLength}(으)로 바꿉니다.\n장치가 재부팅되고 약 1분 동안 데이터 수집과 화면 접속이 끊깁니다.`
+      + (moved ? `\n\n지금 접속 중인 포트입니다. 재부팅 뒤에는 http://${v.ipAddress} 로 접속해야 합니다.` : '') + '\n\n계속하시겠습니까?')) return;
+    closeNetAddr();
+    runNetAddr(role, v);
+  });
 
   // ── 트렌드 설정 ──────────────────────────────────────────────────
 
