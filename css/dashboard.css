@@ -543,3 +543,8 @@
   .syscard-grid { margin-bottom: 12px; }
   .dashboard-page .page-title-row { margin-bottom: 12px; }
 }
+
+/* 장비 통신 상태 표의 제목 줄은 줄바꿈하지 않는다("수집 시간(ms)", "연결 방식") */
+.device-panel th {
+  white-space: nowrap;
+}
