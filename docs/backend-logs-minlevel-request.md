@@ -2,7 +2,8 @@
 from: frontend
 to: backend
 status: open
-waiting_on: backend
+waiting_on: frontend
+reply: docs/backend-logs-minlevel-response.md
 ---
 
 # 로그 조회에서 "경고 이상"을 한 번에 받는 옵션 요청

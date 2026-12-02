@@ -26,6 +26,17 @@
 
 ---
 
+## 2026-12-02 — 로그 조회: 여러 수준, afterId
+
+요청서 `docs/backend-logs-minlevel-request.md`에 따른 변경입니다.
+
+- `GET /api/logs`의 `level`에 쉼표로 여러 수준을 줄 수 있습니다(`level=WARN,ERROR`). 응답의 `level`도 `"WARN,ERROR"`입니다.
+- `afterId=<id>`를 새로 추가했습니다. 그 id보다 새 로그만 받습니다. `from`과 id로 중복을 거르던 처리를 대신할 수 있습니다.
+- 모르는 `level` 값은 이제 400 `Invalid level: <값> (use INFO, WARN, ERROR)`입니다. 전에는 INFO 로그를 돌려줬습니다. `afterId`가 음수나 숫자가 아니면 400 `afterId must be a non-negative integer`입니다. **새 오류 문구 두 개입니다.**
+- 기존 호출(`level` 하나, 없음, `from`/`to`)은 결과가 같습니다.
+
+---
+
 ## 2026-12-01 (6차) — 로그 조회 기간 수정
 
 - `GET /api/logs`의 `to`에 날짜만 보내면(`to=2026-12-01`) 이제 **그날 끝까지** 포함합니다. 전에는 그날 0시까지만 포함해서 명세대로 쓰면 그날 로그가 빠졌습니다.

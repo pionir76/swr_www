@@ -549,10 +549,18 @@
 |---|---|---|---|
 | `limit` | int | 1000 | 최대 조회 건수 |
 | `offset` | int | 0 | 시작 오프셋 |
-| `level` | string | ALL | `INFO` \| `WARN` \| `ERROR` |
+| `level` | string | ALL | `INFO` \| `WARN` \| `ERROR`. 쉼표로 여러 개(`WARN,ERROR`). 그 밖의 값은 400 |
+| `afterId` | int | — | 이 `id`보다 새 로그만(이어 받기용) |
 | `from` | string | — | 시작 `YYYY-MM-DD` 또는 `YYYY-MM-DDTHH:mm[:ss]` |
 | `to` | string | — | 끝 `YYYY-MM-DD` 또는 `YYYY-MM-DDTHH:mm[:ss]` |
 
+> 2026-12-02부터:
+> - `level=WARN,ERROR`처럼 쉼표로 여러 수준을 한 번에 받습니다. 대소문자는 가리지 않습니다. 응답의 `level`은 `"WARN,ERROR"`로 돌아옵니다.
+> - 모르는 수준(`level=DEBUG` 등)은 400 `Invalid level: …`입니다. 전에는 오류 없이 INFO로 처리됐습니다. 빈 값이나 `ALL`은 전체입니다.
+> - `afterId`를 주면 그 id보다 큰(새) 로그만 줍니다. 응답에 `afterId`가 그대로 돌아옵니다. 음수나 숫자가 아니면 400입니다.
+> - 이어 받기 예: 처음 `level=WARN,ERROR&limit=50`, 그 뒤 `level=WARN,ERROR&afterId=<받은 것 중 가장 큰 id>`. 같은 초 로그의 중복을 따로 거를 필요가 없습니다.
+> - 로그는 기록 후 약 0.5초 안에 조회됩니다.
+>
 > `to`에 날짜만 보내면 그날 끝까지, 분까지만 보내면 그 분 끝까지 포함합니다(2026-12-01 수정; 전에는 날짜만 보내면 그날 로그가 빠졌음). `T` 대신 공백도 됩니다. 시각은 장치 현지 시각입니다.
 
 **Response 200**
