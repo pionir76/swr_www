@@ -13,12 +13,18 @@
 `Authorization: Bearer <token>` 헤더를 모든 보호된 엔드포인트에 포함해야 합니다.  
 토큰은 `POST /api/login` 성공 시 발급됩니다.
 
-**세션 만료와 무효화** (2026-11-11부터)
+**세션 유지와 동시 로그인** (2026-12-02 개정, SWR100 사양서 v0.1)
 
-- 인증이 필요한 요청을 보낼 때마다 그 토큰의 마지막 사용 시각이 갱신됩니다.
-- 보안 정책의 `sessionTimeoutMinutes` 동안 인증 요청이 없으면 토큰은 무효가 되고, 이후 요청은 **401**입니다. `autoLogout` 값과 상관없이 항상 적용됩니다.
-- 정책을 바꾸면 이미 발급된 토큰에도 바로 새 시간이 적용됩니다.
-- 시간은 장치 부팅 후 경과 시간으로 잽니다. NTP 동기화나 수동 시간 설정으로 시계가 바뀌어도 세션은 끊기지 않습니다.
+- **세션 타임아웃은 보안 정책 `sessionTimeoutMinutes`를 따릅니다.**
+  - `0`(기본값, 공장 초기화 값): 자동 로그아웃 없음. 요청이 없어도 토큰은 무효가 되지 않습니다.
+  - `1`–`1440`: 그 시간(분) 동안 인증 요청이 없으면 토큰이 무효가 되고, 이후 요청은 **401** `Session expired`입니다. 정책을 바꾸면 이미 발급된 토큰에도 바로 적용됩니다.
+  - 설정 파일에 이미 값이 있는 장치(예: 예전 기본값 30)는 업데이트해도 그 값을 유지합니다.
+- **동시 로그인은 최대 4개**입니다(같은 계정의 여러 로그인도 각각 셈). 5번째 로그인은 성공하고, 대신 가장 오래 요청이 없던 세션 하나가 끊깁니다.
+  - 끊긴 세션의 다음 요청은 **401** `Session ended by a newer login (max 4 sessions)`입니다. 화면은 이 문구로 "다른 로그인으로 끊김"을 안내할 수 있습니다.
+  - 브라우저를 그냥 닫은 세션은 남아 있다가 자리가 필요할 때 이 규칙으로 정리됩니다.
+  - 시스템 로그에 INFO `Session of <끊긴 사용자> ended: <로그인한 사용자> logged in and at most 4 sessions are allowed`가 남습니다.
+- 인증이 필요한 요청을 보낼 때마다 그 토큰의 마지막 사용 시각이 갱신됩니다(밀어낼 세션을 고르는 기준). 시간은 장치 부팅 후 경과 시간으로 잽니다.
+- 앱 재시작·장치 재부팅 뒤에는 모든 토큰이 무효입니다(401 `Session not found`).
 - 다음 경우에도 토큰이 바로 무효가 됩니다(이후 401).
   - 사용자 상태를 `disabled` 또는 `locked`로 변경: 그 사용자의 모든 토큰
   - 사용자 삭제: 그 사용자의 모든 토큰
@@ -397,7 +403,9 @@
 ---
 
 ### POST /api/devices/{deviceId}/registers
-권한: `ManagerOrAbove` | 폴링 중 409
+권한: `ManagerOrAbove` | 폴링 중 409 | 장비의 레지스터가 이미 100개면 409 `{ "error": "Register limit reached for this device (max 100)" }` | 없는 장비면 404 `{ "error": "Device not found" }` (2026-12-02)
+
+> 장비당 최대 100개입니다(여러 워드짜리 레지스터도 1개로 셈, 2026-12-02 50개에서 변경). 이 제한 전에 100개를 넘게 만든 장비는 그대로 두고 추가만 막습니다. 지워서 100개 미만이 되면 다시 추가할 수 있습니다. 화면에서 100개일 때 추가 버튼을 막아 두면 이 409는 안전망으로만 쓰입니다.
 
 **Request Body**
 ```json
@@ -810,11 +818,11 @@
 }
 ```
 
-> 유효 범위: `maxFailedAttempts` 1–20 | `sessionTimeoutMinutes` 1–1440 | `minPasswordLength` 4–32
+> 유효 범위: `maxFailedAttempts` 1–20 | `sessionTimeoutMinutes` 0–1440 (정수, 0 = 자동 로그아웃 없음) | `minPasswordLength` 4–32
 
 **Response 200** — 저장된 값 전체 반환 (GET과 동일)
 
-> `sessionTimeoutMinutes`: 인증 요청 없이 이 시간이 지나면 토큰이 무효가 됩니다(공통 › 인증 참고). 바꾸면 기존 토큰에도 바로 적용됩니다.  
+> `sessionTimeoutMinutes`: 인증 요청 없이 이 시간(분)이 지나면 토큰이 무효가 됩니다. **`0`이면 자동 로그아웃 없음**(기본값, 공장 초기화 값). 바꾸면 기존 토큰에도 바로 적용됩니다(공통 › 인증 참고). 정수가 아니거나 범위 밖이면 400 `sessionTimeoutMinutes must be 0–1440`.  
 > `autoLogout`: 서버 동작에는 영향이 없습니다. 웹의 무조작 자동 로그아웃 켜기·끄기용입니다.
 
 ---
@@ -993,6 +1001,8 @@
 - 주소 범위는 **0–65534 전체**입니다(2026-12-01). 레지스터가 없는 주소는 읽으면 0입니다. 전에는 부팅 때 가장 큰 `unifiedAddress`까지만 열려 그 너머는 예외 0x02였고, 부팅 뒤 추가한 레지스터는 재시작해야 읽혔습니다. 지금은 추가·변경·삭제가 바로 반영됩니다.
 - 레지스터가 매핑되지 않은 주소에 쓰기: 무시(정상 응답)
 - 통신이 끊긴 레지스터도 마지막으로 읽은 값을 그대로 냅니다. Modbus에는 값의 품질을 알릴 방법이 없습니다.
+- **동시 연결은 최대 4개**입니다(2026-12-02). 5번째 마스터는 연결되자마자 서버가 끊습니다. 연결 중인 마스터에는 영향이 없습니다. 거부는 시스템 로그에 WARN `Modbus TCP connection from <IP> refused: 4 masters already connected (max 4); N refused in the last minute`로 남고, 1분에 한 번까지만 기록합니다.
+- 연결을 닫지 못하고 사라진 마스터(전원 차단, 케이블 분리)는 약 90초 뒤 정리됩니다(TCP keepalive: 60초 무통신 뒤 10초 간격 3회 확인). 그동안은 자리를 차지합니다.
 
 ---
 
@@ -2196,11 +2206,12 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 }
 ```
 
-> `network` 옵션은 폐지되었습니다(2026-11-13). 보내도 무시합니다. 포트 주소는 OS 이미지가 고정합니다.  
+> `network` 옵션은 폐지되었습니다(2026-11-13). 보내도 무시합니다. 포트 주소는 백업·복원 대상이 아니며 `PUT /api/system/network`로 바꿉니다.  
 > `hmi` 기본값 `true`. HMI 복원은 병합이 아닌 **전체 교체** (기존 프로젝트·화면·태그 삭제 후 백업 내용으로 대체). 현재 장치에 해당 `unifiedAddress` 레지스터가 없는 태그는 건너뜁니다.  
 > `devices: true` + `hmi: false`이면 HMI 프로젝트·화면은 그대로 두고, **기존 HMI 태그는 `unifiedAddress`로 새로 만들어진 레지스터에 다시 연결**합니다. 백업에 없는 레지스터를 가리키던 태그는 삭제되며, 삭제된 태그 id는 시스템 로그(warning)에 기록됩니다.  
 > **`devices`와 `registers`는 같은 값이어야 합니다**(2026-12-01). 장비를 복원하면 그 장비의 레지스터도 함께 바뀌기 때문입니다. 다르면 **400** `"devices and registers must be restored together"`이고 아무것도 바꾸지 않습니다. 백업에 레지스터가 없으면(미리보기 `registers.available: false`) `registers` 값은 보지 않습니다. 화면에서는 두 항목을 하나("장비·레지스터")로 묶어 주세요.  
 > 장비가 20대를 넘는 백업으로 장비를 복원하면 **400** `backup has N devices; this device takes at most 20`이고 아무것도 바꾸지 않습니다(2026-12-01).  
+> 레지스터가 100개를 넘는 장비가 하나라도 있는 백업으로 장비를 복원하면 **400** `backup has a device with more than 100 registers; this device takes at most 100 per device`이고 아무것도 바꾸지 않습니다(2026-12-02).  
 > 고른 항목의 파일이 백업에 없거나 읽을 수 없으면 **400**이고 아무것도 바꾸지 않습니다. `restoreId`가 없거나 만료돼도 400입니다.  
 > `config`의 각 부분(system·serial·modbus_server·login_security·trend)은 설정 API와 같은 검사를 거칩니다. `trend`는 2026-12-01 이후 백업에만 있고, 없으면 지금 트렌드 설정을 유지합니다. 통과하지 못한 부분은 지금 값을 유지하고 시스템 로그(warning)에 남깁니다.  
 > 설정 파일 저장에 실패하면 500 `{ "error", "restartRequired" }`입니다(그 앞의 DB 복원은 이미 적용됨).  

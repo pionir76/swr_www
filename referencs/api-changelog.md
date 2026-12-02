@@ -26,6 +26,55 @@
 
 ---
 
+## 2026-12-02 (8차) — 레지스터 100개, 세션 타임아웃 설정 적용
+
+프론트 요청(사용자 결정)에 따라 5차와 7차의 일부를 바꿨습니다.
+
+- **장비당 레지스터 50 → 100개:** 문구의 숫자도 바뀌었습니다.
+  - 추가: 409 `Register limit reached for this device (max 100)`
+  - 복원: 400 `backup has a device with more than 100 registers; this device takes at most 100 per device`
+- **세션 타임아웃을 보안 정책대로 적용합니다.**
+  - `sessionTimeoutMinutes` `0` = 자동 로그아웃 없음(기본값, 공장 초기화 값). `1`–`1440` = 그 시간 동안 요청이 없으면 401 `Session expired`.
+  - PUT 보안 정책의 범위는 `0–1440`(정수)이고, 오류 문구는 `sessionTimeoutMinutes must be 0–1440`입니다. 문자열이나 소수는 400입니다.
+  - 설정 파일에 이미 값이 있는 장치(예: 예전 기본값 30)는 업데이트해도 그 값을 유지합니다. 예전 백업을 복원하면 백업의 값이 적용됩니다.
+- **그대로인 것:** 동시 로그인 최대 4개와 밀어내기(401 `Session ended by a newer login (max 4 sessions)`). 새 로그인 때는 만료된 세션을 먼저 지우고, 그래도 4개가 차 있을 때만 밀어냅니다.
+
+---
+
+## 2026-12-02 (7차) — 웹 동시 로그인 4개, 자동 로그아웃 없음
+
+사양서(SWR100 v0.1) 확정 사항입니다.
+
+- **자동 로그아웃 없음:** 요청이 없어도 토큰은 무효가 되지 않습니다. 401 `Session expired`는 더 이상 나오지 않습니다.
+- **보안 정책 `sessionTimeoutMinutes`:** 받고 돌려주지만 동작에는 쓰지 않습니다. 화면에서 숨겨 주세요.
+- **동시 로그인 최대 4개:** 5번째 로그인은 성공하고, 가장 오래 요청이 없던 세션이 끊깁니다.
+  - 끊긴 세션의 다음 요청은 401 `Session ended by a newer login (max 4 sessions)`입니다. 로그인 화면에 "다른 곳에서 로그인해 접속이 끊겼습니다(동시 접속 최대 4)" 같은 안내를 부탁합니다.
+- 시스템 로그 INFO 추가: `Session of <사용자> ended: <사용자> logged in and at most 4 sessions are allowed`
+
+---
+
+## 2026-12-02 (6차) — Modbus TCP 서버 동시 연결 4개
+
+사양서(SWR100 v0.1) 확정 사항입니다. API는 바뀌지 않았습니다.
+
+- 상위 Modbus 마스터는 동시에 4개까지 연결할 수 있습니다. 5번째는 연결되자마자 끊습니다.
+- 거부하면 시스템 로그에 WARN이 남습니다(1분에 한 번까지): `Modbus TCP connection from <IP> refused: 4 masters already connected (max 4); N refused in the last minute`. 로그 화면에서 한글로 보여 줄지는 프론트가 정해 주세요.
+- 연결을 닫지 않고 사라진 마스터는 약 90초 뒤 자리가 비워집니다.
+
+---
+
+## 2026-12-02 (5차) — 장비당 레지스터 50개 제한
+
+사양서(SWR100 v0.1) 확정 사항입니다.
+
+- **`POST /api/devices/{deviceId}/registers`:** 장비의 레지스터가 이미 50개면 **409** `Register limit reached for this device (max 50)`.
+  - 없는 장비 id면 **404** `Device not found`입니다. 전에는 500(FOREIGN KEY 오류)이었습니다.
+- **복원:** 레지스터가 50개를 넘는 장비가 있는 백업으로 장비를 복원하면 **400** `backup has a device with more than 50 registers; this device takes at most 50 per device`. 아무것도 바꾸지 않습니다.
+- 이미 50개를 넘는 장비는 그대로 두고 추가만 막습니다. 여러 워드짜리 레지스터도 1개로 셉니다.
+- 화면 부탁: 레지스터 화면에 "n / 50"을 보여 주고 50개면 추가 버튼을 막아 주세요. 위 두 문구를 한글 표에 넣어 주세요.
+
+---
+
 ## 2026-12-02 (4차) — 이더넷 포트 주소 변경
 
 요청서 `docs/backend-network-ip-config-request.md`, 답변서 `docs/backend-network-ip-config-response.md`.
