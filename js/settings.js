@@ -247,7 +247,7 @@
 
   // ── POST /api/config/reset → 팩토리 기본값 수신 후 폼 갱신 ──────
   async function reset() {
-    if (!window.confirm('설정을 공장 초기값으로 되돌립니다.\n계속하시겠습니까?')) return;
+    if (!window.confirm('설정을 공장 초기값으로 되돌립니다.\n트렌드 기록 중이면 기록이 멈춥니다. 계속하시겠습니까?')) return;
     const btn = $('#netResetBtn');
     if (btn) btn.disabled = true;
     try {
@@ -1168,7 +1168,7 @@
   $('#factoryResetBtn')?.addEventListener('click', () => {
     if (!window.confirm(
       '공장 초기화를 수행합니다.\n\n' +
-      '장비·레지스터·사용자·설정·로그가 모두 삭제됩니다.\n' +
+      '장비·레지스터·사용자·설정·로그·트렌드 기록 파일이 모두 삭제되고, 끝나면 장치가 재부팅됩니다(약 1분).\n' +
       '이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?'
     )) return;
     const modal   = $('#factoryResetModal');
@@ -1246,13 +1246,10 @@
         throw new Error(errText(e.error) ?? `HTTP ${frRes.status}`);
       }
 
-      // 자동 재시작
-      await apiFetch('/api/system/restart', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    '{}',
-      });
-      waitForRestart('공장 초기화가 끝났습니다. 재시작하는 중입니다… 다시 연결되면 로그인 화면으로 이동합니다.');
+      // 초기화가 끝나면 장치가 스스로 재부팅한다(응답 뒤 15초 안에 시작, 다시 접속되기까지 약 1분).
+      // 재시작 API는 부르지 않는다.
+      waitForRestart('공장 초기화가 끝났습니다. 장치를 재부팅하는 중입니다(약 1분).\n다시 연결되면 로그인 화면으로 이동합니다.\n초기화 뒤 관리자 계정은 admin / admin 입니다.',
+        { maxSec: 180, assumeDoneSec: 60 });
     } catch (err) {
       showMsg(`공장 초기화 실패: ${err.message}`, 'error');
       const idleEl = $('#factoryResetIdle');

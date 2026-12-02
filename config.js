@@ -181,11 +181,15 @@ function errText(error) {
 // ── 재시작 기다리기 ────────────────────────────────────────────────────────────
 // 재시작·공장 초기화 뒤에 부른다. 화면을 덮고, 장치가 다시 응답하면 로그인 화면으로 보낸다
 // (재시작하면 로그인 세션이 모두 끝난다). 끝내 응답이 없으면 안내만 남긴다.
-function waitForRestart(message) {
+//   maxSec        이 시간까지 응답이 없으면 포기하고 안내를 남긴다
+//   assumeDoneSec 내려가는 것을 못 봤어도 이 시간이 지나 응답이 있으면 끝난 것으로 본다
+//                 (프로그램 재시작은 몇 초, 장치 재부팅은 시작까지 15초쯤 걸리므로 재부팅은 넉넉히 준다)
+function waitForRestart(message, { maxSec = 120, assumeDoneSec = 15 } = {}) {
   const overlay = $('#busyOverlay');
   const textEl  = overlay?.querySelector('p');
   const setText = (t) => { if (textEl) textEl.textContent = t; };
   if (overlay) overlay.hidden = false;
+  if (textEl) { textEl.style.whiteSpace = 'pre-line'; textEl.style.textAlign = 'center'; }   // 안내가 여러 줄일 수 있다
   setText(message);
   const started = Date.now();
   let sawDown = false;
@@ -198,8 +202,8 @@ function waitForRestart(message) {
     if (!up) sawDown = true;
     const sec = (Date.now() - started) / 1000;
     // 내려갔다가 올라온 것을 봤거나, 내려가는 것을 못 봤어도 충분히 지났으면 끝난 것으로 본다
-    if (up && (sawDown || sec > 15)) { window.location.replace('./login.html'); return; }
-    if (sec > 120) { setText('장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.'); return; }
+    if (up && (sawDown || sec > assumeDoneSec)) { window.location.replace('./login.html'); return; }
+    if (sec > maxSec) { setText('장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.'); return; }
     setTimeout(tick, 2000);
   };
   setTimeout(tick, 2000);
