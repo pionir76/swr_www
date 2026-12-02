@@ -26,6 +26,21 @@
 
 ---
 
+## 2026-12-02 (4차) — 이더넷 포트 주소 변경
+
+요청서 `docs/backend-network-ip-config-request.md`, 답변서 `docs/backend-network-ip-config-response.md`.
+
+- **신규 `PUT /api/system/network`** (관리자): 필드·서비스 포트의 고정 IPv4(주소, 프리픽스 8–30, 게이트웨이, DNS 최대 2개). 포트 하나만 보내도 되고, 보내지 않은 포트는 그대로입니다.
+  - 저장하면 약 2초 뒤 **재부팅**해서 적용합니다(약 40초). 응답 `{ok, changed:true, rebooting:true, restartRequired:false}`.
+  - 보낸 값이 지금 설정과 같으면 `{ok, changed:false, rebooting:false}`이고 재부팅하지 않습니다.
+  - 400 오류 문구 18개는 api-spec의 표를 보세요. 게이트웨이는 두 포트 중 한 곳에만, 두 포트 대역은 겹치면 안 됩니다.
+- **`GET /api/system/network`에 추가:** 포트마다 `configured`(저장된 주소 설정)와 `isDefault`, 최상위에 `requestPort`(요청이 들어온 포트, 모르면 `null`).
+- **공장 초기화**(웹·리셋 스위치): 4단계로 포트 주소를 기본값으로 되돌립니다. 단계 번호가 하나씩 밀려 모두 7단계입니다.
+- `PUT /api/config/network`(410)의 오류 문구가 바뀌었습니다: `This endpoint was removed. Use GET and PUT /api/system/network for the port addresses.`
+- 백업·복원에는 포트 주소가 들어가지 않습니다(바뀐 것 없음).
+
+---
+
 ## 2026-12-02 (3차) — 사용 중인 장비가 없으면 폴링 정지
 
 - 사용 중인 장비(`enabled: true`)가 하나도 없으면 폴링을 시작하지 않습니다.

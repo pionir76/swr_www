@@ -910,11 +910,11 @@
 ### PUT /api/config/network
 권한: `ManagerOrAbove` | **폐지 (2026-11-13)**
 
-포트 주소는 OS 이미지가 고정합니다(필드 포트 192.168.0.150/24, 서비스 포트 192.168.1.150/24). 이 API는 설정 파일에 저장만 하고 실제로 적용하지 않았기 때문에 폐지했습니다. 인증·권한 확인 뒤 항상 아래 응답을 돌려줍니다.
+이 API는 설정 파일에 저장만 하고 실제로 적용하지 않았기 때문에 폐지했습니다. 포트 주소는 `PUT /api/system/network`(2026-12-02)로 바꿉니다. 인증·권한 확인 뒤 항상 아래 응답을 돌려줍니다.
 
 **Response 410**
 ```json
-{ "error": "Network settings are fixed by the OS image and cannot be changed. Use GET /api/system/network to read them." }
+{ "error": "This endpoint was removed. Use GET and PUT /api/system/network for the port addresses." }
 ```
 
 ---
@@ -1041,12 +1041,14 @@
 ### GET /api/system/network
 권한: `Any`
 
-이더넷 포트 2개의 실제 상태를 OS에서 읽어 돌려줍니다. 항상 `ports[0]` = 필드 포트, `ports[1]` = 서비스 포트입니다.
+이더넷 포트 2개의 실제 상태를 OS에서 읽어 돌려줍니다. 항상 `ports[0]` = 필드 포트, `ports[1]` = 서비스 포트입니다. 저장된 주소 설정(`configured`, `isDefault`)과 이 요청이 들어온 포트(`requestPort`)도 함께 돌려줍니다(2026-12-02).
 
-| 포트 | 위치 | 리눅스 이름 | 주소 (OS 이미지 고정) | 용도 |
+| 포트 | 위치 | 리눅스 이름 | 기본 주소 (OS 이미지) | 용도 |
 |---|---|---|---|---|
-| 필드 포트 (`field`) | 위쪽 RJ45 | eth1 | 192.168.0.150/24, GW 192.168.0.1 | 현장 장비, 현장망, NTP |
-| 서비스 포트 (`service`) | 아래쪽 RJ45 | eth0 | 192.168.1.150/24, GW 없음 | 유지보수 노트북 직결 |
+| 필드 포트 (`field`) | 위쪽 RJ45 | eth1 | 192.168.0.150/24, GW 192.168.0.1, DNS 8.8.8.8 | 현장 장비, 현장망, NTP |
+| 서비스 포트 (`service`) | 아래쪽 RJ45 | eth0 | 192.168.1.150/24, GW 없음 | 상위 Modbus 마스터, 유지보수 노트북 |
+
+주소는 관리자가 `PUT /api/system/network`로 바꿀 수 있습니다.
 
 포트는 리눅스 이름이 아니라 보드 위치로 찾습니다(이름은 위아래와 반대).
 
@@ -1068,7 +1070,9 @@
       "gateway": "192.168.0.1",
       "dns": ["8.8.8.8"],
       "rxBytes": 112550,
-      "txBytes": 164840
+      "txBytes": 164840,
+      "configured": { "ipAddress": "192.168.0.150", "prefixLength": 24, "gateway": "192.168.0.1", "dns": ["8.8.8.8"] },
+      "isDefault": true
     },
     {
       "role": "service",
@@ -1084,9 +1088,12 @@
       "gateway": "",
       "dns": [],
       "rxBytes": 32904,
-      "txBytes": 36010
+      "txBytes": 36010,
+      "configured": { "ipAddress": "192.168.1.150", "prefixLength": 24, "gateway": "", "dns": [] },
+      "isDefault": true
     }
-  ]
+  ],
+  "requestPort": "field"
 }
 ```
 
@@ -1100,6 +1107,79 @@
 | `gateway` | 이 포트로 나가는 기본 게이트웨이. 없으면 `""` |
 | `dns` | 이 포트에 설정된 DNS 목록 |
 | `rxBytes`, `txBytes` | 부팅 후 누적 바이트 |
+| `configured` | 저장된 주소 설정(부팅 때 이 포트에 적용되는 값). 링크가 없어 실제 주소(`ipAddress`)가 비어 있어도 값이 있습니다. 입력 칸의 초깃값으로 쓰세요 |
+| `isDefault` | `true`이면 OS 이미지 기본 주소를 씁니다. 웹에서 바꾼 적이 없거나 공장 초기화한 뒤 |
+| `requestPort` | 이 요청이 들어온 포트(`"field"` \| `"service"`). 브라우저가 쓴 주소(Host 헤더)를 포트 IP와 비교합니다. 이름(호스트 이름)으로 접속했거나 맞는 포트가 없으면 `null` |
+
+---
+
+### PUT /api/system/network
+권한: `AdminOnly` (2026-12-02)
+
+포트의 고정 IPv4 주소를 바꿉니다. **저장하면 약 2초 뒤 장치를 재부팅**해서 적용합니다. 다시 접속되기까지 약 40초(최대 1분) 걸립니다. DHCP는 지원하지 않습니다.
+
+**Request Body**
+```json
+{ "ports": [
+    { "role": "field", "ipAddress": "10.0.5.20", "prefixLength": 24, "gateway": "10.0.5.1", "dns": ["10.0.5.1"] }
+] }
+```
+
+- 포트는 하나만 보내도 되고 둘 다 보내도 됩니다. **보내지 않은 포트는 지금 설정을 그대로 둡니다.**
+- 보낸 포트는 설정 전체가 바뀝니다. `gateway`를 빼거나 `""`로 보내면 게이트웨이가 없어지고, `dns`를 빼거나 `[]`로 보내면 DNS가 없어집니다.
+- 검사는 보내지 않은 포트의 지금 설정과 함께 합니다(대역 겹침, 게이트웨이 한 곳).
+
+| 필드 | 필수 | 규칙 |
+|---|---|---|
+| `role` | ○ | `"field"` \| `"service"`. 같은 포트를 두 번 넣으면 400 |
+| `ipAddress` | ○ | 점 4개 10진수(`a.b.c.d`, 앞자리 0 없음). 0.x, 127.x, 169.254.x, 224 이상, 망 주소·브로드캐스트 주소는 안 됨 |
+| `prefixLength` | ○ | 정수 8–30. 넷마스크 문자열은 받지 않습니다 |
+| `gateway` | | 비우면 게이트웨이 없음. 넣으면 같은 대역 안, 자기 주소가 아니어야 함. **두 포트 중 한 곳에만** 둘 수 있습니다 |
+| `dns` | | 문자열 배열, 최대 2개 |
+
+두 포트의 대역이 겹치면 안 됩니다(짧은 프리픽스 기준으로 비교). 기본값과 같게 저장하면 기본값으로 돌아갑니다(`isDefault: true`).
+
+**Response 200 (바뀜, 재부팅)**
+```json
+{ "ok": true, "changed": true, "rebooting": true, "restartRequired": false }
+```
+
+**Response 200 (보낸 값이 지금 설정과 같음, 재부팅 안 함)**
+```json
+{ "ok": true, "changed": false, "rebooting": false, "restartRequired": false }
+```
+
+**Response 400** — 오류 문구 (`%1` = `field` 또는 `service`)
+
+| 문구 | 경우 |
+|---|---|
+| `Invalid JSON body` | 바디가 JSON 객체가 아님 |
+| `ports must be a non-empty array` | `ports`가 없거나 빈 배열 |
+| `Each port must be an object` | 배열 항목이 객체가 아님 |
+| `role must be "field" or "service"` | `role`이 틀림 |
+| `The %1 port is listed twice` | 같은 포트를 두 번 보냄 |
+| `Invalid IP address for the %1 port` | 주소가 없거나 형식이 틀림 |
+| `IP address for the %1 port is not a usable host address` | 0.x, 127.x, 169.254.x, 224 이상 |
+| `IP address for the %1 port is the network or broadcast address of its subnet` | 망 주소나 브로드캐스트 주소 |
+| `Prefix length for the %1 port must be 8 to 30` | 프리픽스가 없거나, 정수가 아니거나, 범위 밖 |
+| `Invalid gateway for the %1 port` | 게이트웨이 형식이 틀림 |
+| `Gateway for the %1 port is outside its subnet` | 게이트웨이가 포트 대역 밖(또는 망·브로드캐스트 주소) |
+| `Gateway for the %1 port is the port's own address` | 게이트웨이 = 포트 주소 |
+| `dns for the %1 port must be an array` | `dns`가 배열이 아님 |
+| `Invalid DNS server for the %1 port` | DNS 항목이 문자열이 아님 |
+| `Invalid DNS server for the %1 port: <값>` | DNS 형식이 틀림 |
+| `At most 2 DNS servers per port` | DNS가 3개 이상 |
+| `The field and service port subnets overlap` | 두 포트 대역이 겹침 |
+| `Only one port can have a gateway` | 두 포트 모두 게이트웨이가 있음 |
+
+**Response 500** — 설정 파일을 쓰지 못함(`Cannot write ...`). 두 포트를 보냈다면 먼저 저장한 포트도 되돌립니다. 재부팅하지 않습니다.
+
+- **재부팅 동안:** 두 포트, 웹, API, 폴링, Modbus 서버, 트렌드 녹화가 모두 멈춥니다. 트렌드 녹화는 재부팅 뒤 이어서 기록합니다. 세션이 사라지므로 다시 로그인해야 합니다.
+- **재부팅 감지:** 공장 초기화와 같이 `GET /api/system/language`(인증 불필요)가 끊겼다가 다시 200이 되면 끝난 것입니다. 지금 접속 중인 포트(`requestPort`)의 주소를 바꿨으면 새 주소로 확인하세요. 교차 출처 응답 헤더는 넣지 않으므로 `no-cors`로 "응답이 왔는지"만 보면 됩니다.
+- **게이트웨이를 다른 포트로 옮기기:** 한 요청에 두 포트를 함께 보내면 한 번에 옮길 수 있습니다. 한 포트씩 저장한다면 먼저 원래 포트의 게이트웨이를 비우고(재부팅), 그다음 새 포트에 넣습니다(재부팅).
+- **기본값으로 되돌리기:** 공장 초기화(리셋 스위치 포함)가 두 포트를 모두 기본 주소로 되돌립니다.
+- **백업·복원:** 포트 주소는 들어가지 않습니다.
+- 바꿀 때마다 시스템 로그에 INFO `Network settings of the <포트> port changed by <사용자>: <주소>/<프리픽스>, gateway <..>, DNS <..>`와 `Rebooting to apply the network settings`가 남습니다.
 
 ---
 
@@ -2144,13 +2224,14 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 | 1 | 설정 파일 전체를 출고 기본값으로 |
 | 2 | DB: 장비·레지스터·HMI(태그·화면·프로젝트)·사용자(admin 제외)·로그인 이력 삭제, admin 비밀번호 `admin` |
 | 3 | 트렌드 녹화 정지, **기록 파일(`.tnd`) 모두 삭제** |
-| 4 | 요청한 세션을 뺀 나머지 세션 종료 |
-| 5 | 시스템 로그 삭제 |
-| 6 | **OS 시간대 Asia/Seoul, NTP 켬**으로 되돌린 뒤 **재부팅** |
+| 4 | **이더넷 포트 주소를 기본값**(필드 192.168.0.150/24, 서비스 192.168.1.150/24)으로 (2026-12-02 추가, 재부팅 뒤 적용) |
+| 5 | 요청한 세션을 뺀 나머지 세션 종료 |
+| 6 | 시스템 로그 삭제 |
+| 7 | **OS 시간대 Asia/Seoul, NTP 켬**으로 되돌린 뒤 **재부팅** |
 
 - 1·2 단계가 실패하면 설정 파일을 되돌리고 500을 돌려줍니다. 아무것도 바뀌지 않습니다.
 - 응답을 보낸 뒤 약 15초 안에 장치가 재부팅합니다. 다시 접속되기까지 **약 1분** 걸립니다. 그동안 화면은 "재부팅 중"을 보여 주고, `POST /api/system/restart`는 부르지 않아도 됩니다(불러도 재부팅에는 영향이 없음).
-- 다시 접속하면 `admin`/`admin`으로 로그인합니다.
+- 다시 접속하면 `admin`/`admin`으로 로그인합니다. 포트 주소를 바꿨던 장치는 기본 주소로 접속해야 합니다.
 
 **Response 200**
 ```json
