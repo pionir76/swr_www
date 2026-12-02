@@ -44,15 +44,24 @@ const PAGE_PERM = { users: "admin" };
 
 // ── 장비 상태 요약 (topbar) ───────────────────────────────────────────────────
 
+let _disabledIds = new Set();   // 통신 비활성 장비 id
+let _disabledAt  = 0;           // 마지막으로 받은 때
+
 async function refreshDeviceStatusSummary() {
   try {
     // 통신 비활성 장비는 상태가 갱신되지 않으므로 집계에서 뺀다(비활성 여부는 장비 목록에 있다)
-    const [res, listRes] = await Promise.all([apiFetch("/api/devices/status"), apiFetch("/api/devices")]);
+    // 비활성 목록은 자주 바뀌지 않으므로 30초에 한 번만 다시 받는다(상태는 3초마다)
+    if (Date.now() - _disabledAt > 30000) {
+      const listRes = await apiFetch("/api/devices");
+      if (listRes.ok) {
+        _disabledIds = new Set(((await listRes.json()).devices ?? []).filter((d) => d.enabled === false).map((d) => d.id));
+        _disabledAt = Date.now();
+      }
+    }
+    const res = await apiFetch("/api/devices/status");
     if (!res.ok) return;
     const data = await res.json();
-    const off = new Set();
-    if (listRes.ok) for (const d of (await listRes.json()).devices ?? []) if (d.enabled === false) off.add(d.id);
-    const devices = (data.devices ?? []).filter((d) => !off.has(d.id ?? d.deviceId));
+    const devices = (data.devices ?? []).filter((d) => !_disabledIds.has(d.id ?? d.deviceId));
     let ok = 0, err = 0;
     for (const d of devices) {
       if (d.state === "ok")         ok++;
@@ -326,6 +335,7 @@ async function loadPage(pageName) {
 
     loadPageCss(pageName);
     pageRoot.innerHTML = await response.text();
+    pageRoot.scrollTop = 0;   // 콘텐츠 영역만 스크롤되므로, 화면을 바꾸면 맨 위부터
     I18n.applyI18n(pageRoot);
     loadPageJs(pageName);
     updateActiveMenu(pageName);
@@ -410,13 +420,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   PollingState.startPolling();
+  AppFooter.start();
 
-  // 사이드바 아래 버전(마우스를 올리면 빌드 정보)
+  // 하단 바의 버전(마우스를 올리면 빌드 정보)
   apiFetch("/api/system/info").then((r) => (r.ok ? r.json() : null)).then((d) => {
     const el = $("#appVersion");
     if (!el || !d?.info) return;
     el.textContent = versionLabel(d.info);
-    el.title = buildLabel(d.info) ?? "";
+    el.parentElement.title = buildLabel(d.info) ? `빌드 ${buildLabel(d.info)}` : "";
   }).catch(() => {});
 
   refreshDeviceStatusSummary();

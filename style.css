@@ -21,6 +21,9 @@
   --radius: 14px;
   --sidebar-w: 260px;
   --topbar-h: 76px;
+  --footer-h: 44px;
+  /* 페이지 콘텐츠가 쓸 수 있는 높이(상단 바와 하단 바 사이). 화면별 높이 계산은 모두 이 값에서 뺀다 */
+  --content-h: calc(100vh - var(--topbar-h) - var(--footer-h));
   color-scheme: dark;
 }
 
@@ -231,21 +234,16 @@ input:disabled {
   mask: url(assets/icons/realtime_nav.svg) center / contain no-repeat;
 }
 
-.sidebar-footer {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: #8998ac;
-  font-size: 13px;
-  padding: 0 8px;
-}
-
+/* 화면 틀: 왼쪽 메뉴(.sidebar) / 위 상단 바(.topbar) / 가운데 콘텐츠(.page-root) / 아래 하단 바(.app-footer).
+   콘텐츠만 스크롤되고, 하단 바 아래로는 내려가지 않는다. */
 .workspace {
   position: relative;
   width: 100%;
   margin-left: var(--sidebar-w);
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   transition: margin-left 0.22s ease;
 }
 
@@ -375,8 +373,13 @@ body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manage
   background: var(--red);
 }
 
+/* 화면은 가능하면 콘텐츠 영역 높이에 딱 맞춘다: 페이지(.xxx-page)의 높이를 calc(var(--content-h) - 48px)로 두고
+   안쪽을 세로 flex로 이어, 넘치는 목록·폼은 그 패널 안에서만 스크롤한다(하단 바를 넘지 않게). */
 .page-root {
-  padding: 24px 32px 36px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 32px 24px;
 }
 
 .page-title-row {
@@ -565,7 +568,7 @@ tbody tr:hover {
 }
 
 .blank-page {
-  min-height: calc(100vh - var(--topbar-h) - 60px);
+  min-height: calc(var(--content-h) - 48px);
 }
 
 /* ── Global page overlay (loading / error) ───────────────────────────────── */
@@ -574,7 +577,7 @@ tbody tr:hover {
   top: var(--topbar-h);
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--footer-h);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -676,10 +679,6 @@ body.sidebar-collapsed {
 
 body.sidebar-collapsed .brand-text,
 body.sidebar-collapsed .nav-item span:last-child,
-body.sidebar-collapsed .sidebar-footer {
-  display: none;
-}
-
 body.sidebar-collapsed .brand {
   justify-content: center;
 }
@@ -694,8 +693,7 @@ body.sidebar-collapsed .nav-item {
   }
 
   .brand-text,
-  .nav-item span:last-child,
-  .sidebar-footer {
+  .nav-item span:last-child {
     display: none;
   }
 
@@ -1190,4 +1188,330 @@ input[type="checkbox"] {
   font-size: inherit;          /* 값과 같은 크기 — 색과 굵기로만 구분 */
   font-weight: 500;
   color: rgba(122, 160, 204, 0.55);
+}
+
+/* ── 하단 바(footer.js) ─────────────────────────────────────────────────────── */
+.app-footer {
+  flex: 0 0 var(--footer-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 20px;
+  border-top: 1px solid var(--border);
+  background: #0c1522;
+  color: #e8ecf5;
+  z-index: 16;
+}
+
+.ft-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffb3bc;
+}
+
+.ft-label::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5b6e;
+  box-shadow: 0 0 0 3px rgba(255, 91, 110, 0.25);
+  animation: ft-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes ft-blink {
+  50% { opacity: 0.35; }
+}
+
+/* 경보 띠 — 양 끝은 흐리게 사라진다 */
+.ft-track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+  mask: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+}
+
+.ft-items {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.ft-run {
+  display: flex;
+  gap: 34px;
+  padding-right: 34px;
+}
+
+.ft-items.moving {
+  animation: ft-marquee var(--ft-duration, 40s) linear infinite;
+}
+
+.ft-track:hover .ft-items.moving {
+  animation-play-state: paused;   /* 마우스를 올리면 멈춰서 읽을 수 있다 */
+}
+
+@keyframes ft-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ft-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ft-item.muted {
+  padding-left: 20px;
+  color: #8a97ad;
+}
+
+.ft-item time {
+  font-size: 12px;
+  color: #8a97ad;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-item.new time {
+  color: #ff8a97;
+}
+
+.ft-badge {
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ft-badge.error { background: rgba(255, 91, 110, 0.18); color: #ff8a97; }
+.ft-badge.warn  { background: rgba(255, 176, 32, 0.18); color: #ffc65c; }
+
+.ft-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.ft-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.ft-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffb3bc;
+}
+
+.ft-new[hidden] {
+  display: none;
+}
+
+.ft-new em {
+  font-style: normal;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #ff5b6e;
+  color: #fff;
+  font-size: 11px;
+}
+
+.ft-chev {
+  width: 7px;
+  height: 7px;
+  border-left: 2px solid #fff;
+  border-top: 2px solid #fff;
+  transform: translateY(2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.app-footer.open .ft-chev {
+  transform: translateY(-2px) rotate(225deg);
+}
+
+/* 시스템 상태 칩 */
+.ft-status {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.ft-chip {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  font-weight: 700;
+  color: #b9c8dd;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ft-chip.warn { background: rgba(255, 176, 32, 0.16); color: #ffc65c; }
+.ft-chip.bad  { background: rgba(255, 91, 110, 0.18); color: #ff8a97; }
+
+.ft-rec::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #5b6d86;
+}
+
+.ft-rec.on { color: #ffd1d6; }
+.ft-rec.on::before { background: #ff5b6e; }
+
+.ft-meta {
+  flex-shrink: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  font-size: 12px;
+  color: #7f8fa6;
+  white-space: nowrap;
+}
+
+/* 펼친 경보 목록 — 하단 바 위로 올라온다 */
+.ft-panel {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: calc(var(--footer-h) + 10px);
+  z-index: 39;
+  height: min(420px, calc(var(--content-h) - 40px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 14px;
+  background: #152234;
+  box-shadow: 0 -10px 40px -12px rgba(0, 0, 0, 0.75);
+  animation: ft-panel-up 0.18s ease;
+}
+
+.ft-panel[hidden] {
+  display: none;
+}
+
+@keyframes ft-panel-up {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+.ft-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.ft-panel-head b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.ft-filters {
+  display: flex;
+  gap: 6px;
+}
+
+.ft-chip-btn {
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #b9c8dd;
+  cursor: pointer;
+}
+
+.ft-chip-btn.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.ft-chip-btn em {
+  font-style: normal;
+  margin-left: 6px;
+  opacity: 0.8;
+}
+
+.ft-panel-hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8a97ad;
+}
+
+.ft-panel-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.ft-panel-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ft-panel-list th {
+  position: sticky;
+  top: 0;
+  background: #1b2a3e;
+  text-align: left;
+  padding: 9px 16px;
+  font-size: 12px;
+  color: #c6d3e4;
+}
+
+.ft-panel-list td {
+  padding: 9px 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #e2eaf5;
+}
+
+.ft-panel-list td.t {
+  font-variant-numeric: tabular-nums;
+  color: #9badc5;
+  white-space: nowrap;
+}
+
+.ft-panel-list td.empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #8a97ad;
+}
+
+/* 좁은 화면에서는 상태 칩과 버전을 접는다(경보 띠가 우선) */
+@media (max-width: 1280px) {
+  .ft-meta { display: none; }
+}
+@media (max-width: 980px) {
+  .ft-status { display: none; }
 }

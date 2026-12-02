@@ -6,6 +6,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  height: max(calc(var(--content-h) - 48px), 620px);   /* 콘텐츠 영역에 딱 맞춘다(창이 아주 낮을 때만 페이지가 스크롤) */
 }
 
 .realtime-title-row {
@@ -193,7 +194,8 @@
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 12px;
   align-items: stretch;
-  min-height: 300px;
+  flex: 1;            /* 남는 높이를 모두 쓴다 — 목록은 패널 안에서 스크롤 */
+  min-height: 0;
 }
 
 .realtime-table-panel {
@@ -217,8 +219,7 @@
 
 /* Table */
 
-/* 목록은 패널의 남는 높이를 모두 쓴다(페이지 번호 바로 위까지). 패널 높이는 화면 아래 끝에 맞춘다
-   — realtime.js fitLayout()이 .realtime-main-layout의 min-height를 정함 */
+/* 목록은 패널의 남는 높이를 모두 쓴다(페이지 번호 바로 위까지). 패널 높이는 페이지의 세로 flex가 정한다 */
 .realtime-table-wrap {
   flex: 1 1 0;
   min-height: 200px;
@@ -473,6 +474,8 @@ body:not([data-role="admin"]):not([data-role="manager"]) .mode-badge.readwrite {
 
 .realtime-detail-panel {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .detail-header {

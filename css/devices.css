@@ -11,7 +11,7 @@
 .devices-page {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - var(--topbar-h) - 60px);
+  height: max(calc(var(--content-h) - 48px), 520px);   /* 콘텐츠 영역에 딱 맞춘다(창이 아주 낮을 때만 페이지가 스크롤) */
 }
 
 .devices-page #pageContent {
@@ -46,6 +46,7 @@
 .device-form-panel {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   overflow-y: auto;
 }
 

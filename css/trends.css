@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  height: calc(100vh - var(--topbar-h) - 28px);
+  height: calc(var(--content-h) - 48px);
 }
 
 /* ── 상태 패널 ──────────────────────────────────────────────── */

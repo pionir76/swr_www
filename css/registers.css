@@ -30,7 +30,7 @@
   display: flex;
   flex-direction: column;
   /* page-root padding: top 24px + bottom 36px = 60px */
-  min-height: calc(100vh - var(--topbar-h) - 60px);
+  height: max(calc(var(--content-h) - 48px), 560px);   /* 콘텐츠 영역에 딱 맞춘다(창이 아주 낮을 때만 페이지가 스크롤) */
 }
 
 /* #pageContent는 전역 공유 요소이므로 페이지 범위로 스코프 지정 */
@@ -54,6 +54,13 @@
 .register-list-panel {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+/* 상세 폼이 길면 패널 안에서 스크롤 */
+.register-detail-panel {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .register-table-wrap {

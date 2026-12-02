@@ -1,6 +1,25 @@
 /* ── Settings Page ─────────────────────────────────────────────── */
 
 /* 상단 액션 버튼 영역 */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  height: max(calc(var(--content-h) - 48px), 520px);   /* 콘텐츠 영역에 딱 맞춘다(창이 아주 낮을 때만 페이지가 스크롤) */
+}
+
+/* 제목과 탭 줄은 고정, 탭 내용만 그 아래에서 스크롤한다 */
+.settings-page > .tab-content {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.settings-page > .settings-tabs,
+.settings-page > .settings-footer-notice {
+  flex: 0 0 auto;
+}
+
 .settings-page .page-actions {
   display: flex;
   gap: 10px;
@@ -928,7 +947,7 @@
 .trend-table-wrap {
   overflow-x: auto;
   overflow-y: auto;
-  max-height: calc(100vh - 620px);
+  max-height: calc(var(--content-h) - 544px);
   min-height: 180px;
 }
 

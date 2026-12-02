@@ -44,11 +44,6 @@
           <i class="nav-icon nav-icon--settings"></i><span data-i18n="nav.settings">시스템 설정</span>
         </a>
       </nav>
-
-      <div class="sidebar-footer">
-        <span>© 2026 Samwontechnology Inc.</span>
-        <span id="appVersion"></span>
-      </div>
     </aside>
 
     <section class="workspace">
@@ -80,6 +75,36 @@
       </header>
 
       <main id="pageRoot" class="page-root"></main>
+
+      <!-- 하단 바: 경보 띠 + 시스템 상태 + 버전(footer.js). 펼치면 #ftPanel이 위로 올라온다 -->
+      <div class="ft-panel" id="ftPanel" hidden>
+        <div class="ft-panel-head">
+          <b>경보 발생 내역</b>
+          <div class="ft-filters" id="ftFilters" aria-label="구분"></div>
+          <span class="ft-panel-hint">최근 100건 · 더 오래된 내역은 로그 메뉴에서 조회</span>
+        </div>
+        <div class="ft-panel-list">
+          <table>
+            <thead><tr><th style="width:170px">시각</th><th style="width:90px">구분</th><th>내용</th></tr></thead>
+            <tbody id="ftBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <footer class="app-footer" id="appFooter">
+        <span class="ft-label">경보</span>
+        <div class="ft-track"><div class="ft-items" id="ftItems"></div></div>
+        <button type="button" class="ft-btn" id="ftToggle" aria-expanded="false">
+          <span class="ft-new" id="ftNew" hidden>새 경보 <em id="ftNewCount">0</em></span>
+          <span id="ftToggleText">펼치기</span><span class="ft-chev" aria-hidden="true"></span>
+        </button>
+        <div class="ft-status" aria-label="시스템 상태">
+          <span class="ft-chip ft-rec" id="ftRec">기록 —</span>
+          <span class="ft-chip" id="ftCpu">CPU —</span>
+          <span class="ft-chip" id="ftMem">메모리 —</span>
+          <span class="ft-chip" id="ftDisk">디스크 —</span>
+        </div>
+        <span class="ft-meta">SmartRoute <span id="appVersion"></span> · © 2026 Samwontechnology Inc.</span>
+      </footer>
 
       <!-- 사용자 메뉴 드롭다운 — .topbar의 overflow:hidden/stacking context를 완전히
            벗어나도록 .user-menu가 아닌 .workspace 바로 아래(오버레이들과 같은 레벨)에 둔다. -->
@@ -144,6 +169,7 @@
   <script src="./config.js"></script>
   <script src="./i18n.js"></script>
   <script src="./js/tnd-format.js"></script>
+  <script src="./footer.js"></script>
   <script src="./main.js"></script>
 </body>
 </html>

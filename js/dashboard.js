@@ -29,12 +29,10 @@
 
   const deviceStatusBody  = $('#deviceStatusBody');
   const realtimeBody      = $('#realtimeBody');
-  const alertLogList      = $('#alertLogList');
   const logList           = $('#logList');
 
   // ── State ─────────────────────────────────────────────────────────────────────
   let allDevices  = [];
-  let allAlerts   = [];
   let allLogs     = [];
   let isFirstLoad = true;
 
@@ -240,46 +238,6 @@
   }
 
   // ── Poll Log ──────────────────────────────────────────────────────────────────
-  // ── Alerts ────────────────────────────────────────────────────────────────────
-  function alertLevelClass(level) {
-    return level === 'ERROR' ? 'log-error' : 'log-warn';
-  }
-
-  function renderAlertItems(alerts, container) {
-    if (!container) return;
-    container.innerHTML = '';
-    if (!alerts.length) {
-      container.innerHTML = '<div style="padding:16px;color:#5a6b7e;text-align:center">경보 없음</div>';
-      return;
-    }
-    alerts.forEach((a) => {
-      const cls = alertLevelClass(a.level);
-      const div = document.createElement('div');
-      div.innerHTML = `
-        <b class="${cls}">${escHtml(a.level)}</b>
-        <p>${escHtml(a.message || '—')}</p>
-        <em>${fmtTime(a.timestamp)}</em>
-      `;
-      container.appendChild(div);
-    });
-  }
-
-  function renderAlertTable(alerts, tbody) {
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    if (!alerts.length) { tbody.innerHTML = emptyRow(3, '경보 없음'); return; }
-    alerts.forEach((a) => {
-      const cls = alertLevelClass(a.level);
-      const tr  = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="mono">${fmtDateTime(a.timestamp)}</td>
-        <td><b class="${cls}">${escHtml(a.level)}</b></td>
-        <td>${escHtml(a.message || '—')}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
   // ── Logs ─────────────────────────────────────────────────────────────────────
   function renderLogItems(logs, container) {
     if (!container) return;
@@ -478,7 +436,7 @@
     // 기준으로 균등하게 그린다. labelIdxList(실제 데이터 인덱스)를 그대로 쓰면
     // 데이터가 적을 때(예: 녹화 시작 직후 10개) 그 좁은 구간 안에서만 나뉘어
     // 그려져 그리드가 다닥다닥 겹쳐 보이는 문제가 있었다.
-    const gridCount = 4;
+    const gridCount = ch2 < 110 ? 2 : 4;   // 그래프가 낮으면 가로 눈금을 줄여 숫자가 겹치지 않게
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.lineWidth   = 1;
     for (let i = 0; i <= gridCount; i++) {
@@ -564,12 +522,6 @@
   });
   $('#deviceAllClose')?.addEventListener('click', () => closeModal('#deviceAllModal'));
 
-  $('#alertAllBtn')?.addEventListener('click', () => {
-    openModal('#alertAllModal');
-    renderAlertTable(allAlerts, $('#alertAllBody'));
-  });
-  $('#alertAllClose')?.addEventListener('click', () => closeModal('#alertAllModal'));
-
   $('#logAllBtn')?.addEventListener('click', () => {
     openModal('#logAllModal');
     renderLogTable(allLogs, $('#logAllBody'));
@@ -609,14 +561,12 @@
 
       allDevices  = (data.devices ?? []).map((d) => ({ ...d, enabled: enabledById[d.id], displayName: displayNameById[d.id] }));
       updateKpi(allDevices);
-      allAlerts   = data.alerts   ?? [];
       allLogs     = data.logs     ?? [];
 
       const deviceCodeMap = Object.fromEntries(allDevices.map((d) => [d.id, d.deviceCode]));
 
       renderDeviceRows(allDevices.slice(0, 8), deviceStatusBody);
       renderRealtimeRows(data.realtimeRegisters ?? [], realtimeBody, deviceCodeMap);
-      renderAlertItems(allAlerts.slice(0, 8), alertLogList);
       renderLogItems(allLogs.slice(0, 8), logList);
 
       if (isFirstLoad) {

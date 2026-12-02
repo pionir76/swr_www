@@ -592,20 +592,9 @@
   function onBeforeLoad() {
     destroyed = true;
     stopAutoRefresh();
-    window.removeEventListener('resize', fitLayout);
     window.removeEventListener('spa:beforeload', onBeforeLoad);
   }
   window.addEventListener('spa:beforeload', onBeforeLoad);
-
-  // 목록·상세 영역의 아래 끝을 화면 아래 끝에 맞춘다 — 목록이 페이지 번호 바로 위까지 채워지게
-  function fitLayout() {
-    const lay = $('.realtime-main-layout');
-    if (!lay) return;
-    const top = lay.getBoundingClientRect().top + window.scrollY;
-    lay.style.minHeight = `${Math.max(420, window.innerHeight - top - 24)}px`;
-  }
-  window.addEventListener('resize', fitLayout);
-  fitLayout();
 
   // ── 초기 실행 ────────────────────────────────────────────────────
   loadDevices().then(() => {

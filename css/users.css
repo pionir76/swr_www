@@ -4,6 +4,9 @@
 
 .users-page {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: max(calc(var(--content-h) - 48px), 680px);   /* 콘텐츠 영역에 딱 맞춘다(창이 아주 낮을 때만 페이지가 스크롤) */
 }
 
 .users-title-row {
@@ -136,9 +139,11 @@
 .users-main-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 410px;
-  grid-template-rows: auto auto;
+  grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);   /* 위: 목록 | 상세, 아래: 로그인 이력 | 보안 설정 */
   gap: 12px;
   align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 /* ------------------------------ */
@@ -340,7 +345,8 @@
 /* ------------------------------ */
 
 .user-detail-panel {
-  min-height: 305px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .detail-inline-msg {
@@ -354,9 +360,14 @@
 }
 
 .user-detail-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* ID | 이름, 권한 | 상태, 설명(전체 폭) */
+  gap: 10px 12px;
+}
+
+.user-detail-form .form-field:nth-of-type(5),
+.user-detail-form .user-detail-actions {
+  grid-column: 1 / -1;
 }
 
 /* display:flex가 [hidden]{display:none}과 동일 우선순위라 나중 규칙이 이기는
@@ -392,7 +403,8 @@
 /* ------------------------------ */
 
 .login-policy-panel {
-  min-height: 290px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .policy-list {
@@ -435,9 +447,14 @@
 /* Responsive */
 /* ------------------------------ */
 
-@media (max-width: 1500px) {
+/* 좁은 화면에서는 한 줄로 쌓고 페이지가 스크롤된다 */
+@media (max-width: 1150px) {
+  .users-page {
+    height: auto;
+  }
   .users-main-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
   }
 }
 
@@ -478,4 +495,22 @@
   .user-detail-actions {
     grid-template-columns: 1fr;
   }
+}
+/* 창이 낮으면(높이 1000px 이하) 위쪽 요약 카드와 간격을 줄여, 상세 정보와 보안 설정이 스크롤 없이 보이게 한다 */
+@media (max-height: 1000px) {
+  .users-page .page-title-row { margin-bottom: 10px; }
+  .users-summary-grid { margin-bottom: 10px; }
+  .user-summary-card { min-height: 62px; padding: 8px 16px; }
+  .user-summary-icon { width: 40px; height: 40px; font-size: 19px; }
+  .user-summary-card span { margin-bottom: 0; }
+  .user-summary-card strong { font-size: 22px; }
+  .users-filter-panel { margin-bottom: 10px; padding: 10px 14px; }
+  .users-main-layout { grid-template-rows: minmax(0, 1.42fr) minmax(0, 1fr); gap: 10px; }
+  .user-detail-form { gap: 6px 12px; }
+  .user-detail-form .form-field { gap: 4px; }
+  .user-detail-form .input,
+  .user-detail-form .select { height: 36px; }
+  .policy-list { gap: 6px; }
+  .policy-row .select { height: 34px; }
+  .policy-actions { margin-top: 8px; }
 }
