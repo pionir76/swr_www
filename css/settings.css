@@ -159,6 +159,11 @@
   font-size: 13px;
   line-height: 1.55;
 }
+.net-addr-warn.error {
+  border-color: rgba(255, 93, 98, 0.35);
+  background: rgba(255, 93, 98, 0.1);
+  color: #ff8a8e;
+}
 .net-addr-actions > span { flex: 1; }
 .network-card-head p { margin: 5px 0 0; color: #8ea1b9; font-size: 13px; }
 

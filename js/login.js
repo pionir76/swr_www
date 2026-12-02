@@ -94,8 +94,9 @@ loginForm.addEventListener("submit", async (e) => {
 document.addEventListener("DOMContentLoaded", async () => {
   await initLanguage();
   // 사용 중 세션 만료로 넘어온 경우(config.js onSessionExpired) 안내
-  if (new URLSearchParams(location.search).get("expired") === "1") {
-    showError(I18n.t("login.sessionExpired"));
-  }
+  // expired=kicked: 동시 로그인 제한(최대 4)으로 다른 로그인에 밀려난 경우
+  const expired = new URLSearchParams(location.search).get("expired");
+  if (expired === "kicked") showError(I18n.t("login.sessionKicked"));
+  else if (expired === "1") showError(I18n.t("login.sessionExpired"));
   checkExistingSession();
 });

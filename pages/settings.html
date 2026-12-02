@@ -690,8 +690,8 @@
           <input class="input" id="netAddrDns2" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 둠" />
         </div>
       </div>
-      <p class="net-addr-warn" id="netAddrWarn"></p>
-      <p class="form-error" id="netAddrError" hidden></p>
+      <!-- 안내와 오류를 한 자리에서 보여 준다: 평소에는 재부팅 안내, 입력에 문제가 있으면 그 문구로 바뀐다 -->
+      <p class="net-addr-warn" id="netAddrMsg" role="status"></p>
       <div class="modal-actions net-addr-actions">
         <button class="btn ghost" type="button" id="netAddrDefault">기본값으로</button>
         <span></span>

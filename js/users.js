@@ -436,7 +436,7 @@
       const d = await res.json();
       // 선택지에 없는 값(API로 넣은 값 등)도 그대로 보여 준다 — 저장할 때 엉뚱한 값으로 덮지 않게
       setSelectValue(policyMaxFailed,      d.maxFailedAttempts,     (v) => `${v}회`);
-      setSelectValue(policySessionTimeout, d.sessionTimeoutMinutes, (v) => `${v}분`);
+      setSelectValue(policySessionTimeout, d.sessionTimeoutMinutes ?? 0, (v) => `${v}분`);
       setSelectValue(policyMinPwLen,       d.minPasswordLength,     (v) => `${v}자`);
       if (Number(d.minPasswordLength) > 0) minPwLen = Number(d.minPasswordLength);
       const pwInput = $('#nuPassword');
@@ -455,7 +455,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           maxFailedAttempts:     parseInt(policyMaxFailed?.value      ?? '5',  10),
-          sessionTimeoutMinutes: parseInt(policySessionTimeout?.value ?? '30', 10),
+          sessionTimeoutMinutes: parseInt(policySessionTimeout?.value ?? '0', 10),   // 0 = 적용 안 함(자동 로그아웃 없음)
           minPasswordLength:     parseInt(policyMinPwLen?.value       ?? '8',  10),
           // autoLogout은 보내지 않음 — 2단계(웹 무조작 자동 로그아웃) 보류로 화면에서 숨김, 서버 값 유지
         }),

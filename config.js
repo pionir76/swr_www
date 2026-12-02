@@ -55,12 +55,14 @@ async function apiFetch(path, options = {}) {
   if (token) headers["Authorization"] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (res.status === 401 && token && !isSessionExempt(path)) {
-    onSessionExpired();
+    // 동시 로그인 제한(최대 4)으로 다른 로그인에 밀려난 경우는 문구로 구분해 로그인 화면에서 따로 안내한다
+    const e = await res.clone().json().catch(() => ({}));
+    onSessionExpired(/newer login/i.test(e?.error ?? '') ? 'kicked' : '1');
   }
   return res;
 }
 
-function onSessionExpired() {
+function onSessionExpired(reason = '1') {
   // 재시작·재부팅을 기다리는 중에는 넘어가지 않는다 — 장치가 다시 켜지면 예전 세션이 모두 끝나 있어
   // 상단 바·하단 바의 주기 요청이 401을 받는데, 그때 바로 로그인 화면으로 가면 진행 창이 끝까지 보이지 않는다.
   // (기다리는 쪽이 끝나면 스스로 로그인 화면으로 보낸다)
@@ -68,7 +70,7 @@ function onSessionExpired() {
   if (_sessionExpired) return;   // 동시에 여러 요청이 401을 받아도 한 번만
   _sessionExpired = true;
   clearAuth();
-  window.location.replace("./login.html?expired=1");
+  window.location.replace(`./login.html?expired=${reason}`);
 }
 
 // ── 로그인한 사용자의 역할 ──────────────────────────────────────────────────────
@@ -127,6 +129,7 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 // 포트 주소 오류 문구의 포트 이름(field/service) → 화면 이름
 const _portKo = (role) => (role === 'service' ? '서비스 포트' : '필드 포트');
 const API_ERRORS = [
+  [/^sessionTimeoutMinutes must be/i,                                      '세션 타임아웃은 0(적용 안 함)~1440분 사이여야 합니다.'],
   // 포트 주소 설정(PUT /api/system/network) — 화면이 먼저 막지만 서버가 거절했을 때도 한글로
   [/^Invalid IP address for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 IP 주소 형식이 올바르지 않습니다.`],
   [/^IP address for the (\w+) port is not a usable host address/i,         (m) => `${_portKo(m[1])}에 쓸 수 없는 IP 주소입니다.`],

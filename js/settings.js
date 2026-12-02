@@ -1450,12 +1450,19 @@
     $('#netAddrGw').disabled = gwLocked;
     if (gwLocked) $('#netAddrGw').value = '';
     $('#netAddrGwNote').textContent = gwLocked ? `${PORT_ROLE[other.role]?.name ?? '다른 포트'}에 있어 여기에는 둘 수 없습니다` : '';
-    $('#netAddrWarn').textContent = _requestPort === role
+    _netNotice = _requestPort === role
       ? '지금 접속 중인 포트입니다. 저장하면 장치가 재부팅되고, 새 주소로 다시 접속해야 합니다.'
       : '저장하면 장치가 재부팅되고 약 1분 동안 데이터 수집이 멈춥니다.';
-    $('#netAddrError').hidden = true;
+    setNetMsg();
     $('#netAddrModal').hidden = false;
     $('#netAddrIp').focus();
+  }
+  // 창 아래 한 줄: 평소에는 재부팅 안내, 입력에 문제가 있으면 그 문구(빨간색)로 바꾼다. 값을 고치면 안내로 돌아온다
+  let _netNotice = '';
+  function setNetMsg(errorText = null) {
+    const el = $('#netAddrMsg');
+    el.textContent = errorText ?? _netNotice;
+    el.classList.toggle('error', errorText != null);
   }
   const closeNetAddr = () => { $('#netAddrModal').hidden = true; _netEditRole = null; };
 
@@ -1483,6 +1490,7 @@
     const btn = e.target.closest('[data-net-edit]');
     if (btn) openNetAddr(btn.dataset.netEdit);
   });
+  $('#netAddrModal')?.addEventListener('input', () => setNetMsg());   // 값을 고치면 오류 문구를 지우고 안내로
   $('#netAddrClose')?.addEventListener('click', closeNetAddr);
   $('#netAddrCancel')?.addEventListener('click', closeNetAddr);
   $('#netAddrDefault')?.addEventListener('click', () => {
@@ -1490,16 +1498,14 @@
     if (!d) return;
     const gwLocked = $('#netAddrGw').disabled;
     fillNetAddr({ ...d, gateway: gwLocked ? '' : d.gateway });
-    $('#netAddrError').hidden = true;
+    setNetMsg();
   });
   $('#netAddrSave')?.addEventListener('click', () => {
     const role = _netEditRole;
     const pt = _ports.find((x) => x.role === role);
     if (!pt) return;
     const v = readNetAddr();
-    const errEl = $('#netAddrError');
-    errEl.hidden = true;
-    const show = (text) => { errEl.textContent = text; errEl.hidden = false; };
+    const show = (text) => setNetMsg(text);
     const problem = checkNetAddr(v, netCfg(_ports.find((x) => x.role !== role)));
     if (problem) { show(problem); return; }
     const cur = netCfg(pt);

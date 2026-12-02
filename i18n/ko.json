@@ -25,7 +25,7 @@
 
   "login.pageTitle": "SWR100 — 로그인",
   "login.title": "로그인",
-  "login.subtitle": "SWR100 관리 화면에 접속하세요",
+  "login.subtitle": "SWR100 관리 화면에 접속합니다",
   "login.usernameLabel": "사용자 ID",
   "login.usernamePlaceholder": "사용자 ID를 입력하세요",
   "login.passwordLabel": "비밀번호",
@@ -35,6 +35,7 @@
   "login.errMissingFields": "사용자 ID와 비밀번호를 입력하세요.",
   "login.errInvalidCredentials": "사용자 ID 또는 비밀번호가 올바르지 않습니다.",
   "login.sessionExpired": "세션이 만료되었습니다. 다시 로그인하세요.",
+  "login.sessionKicked": "다른 곳에서 로그인해 접속이 끊겼습니다(동시 접속은 최대 4개). 다시 로그인하세요.",
   "login.errFailedHttp": "로그인에 실패했습니다. (HTTP {status})",
   "login.errNetworkFailed": "서버에 연결할 수 없습니다. 네트워크를 확인하세요.",
 
