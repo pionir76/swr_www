@@ -120,6 +120,7 @@ const API_ERRORS = [
   [/^Permission denied|role required$/i,                 '이 작업을 할 권한이 없습니다.'],
   [/^Polling is running/i,                               '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
   [/^Stop polling before/i,                              '폴링이 실행 중입니다. 폴링을 정지한 후 다시 시도하세요.'],
+  [/^No enabled devices to poll/i,                       '사용 중인 장비가 없어 폴링을 시작할 수 없습니다. 장비를 먼저 등록하세요.'],
   [/^polling stopped$/i,                                 '폴링이 멈춰 있어 쓸 수 없습니다. 폴링을 시작한 후 다시 시도하세요.'],
   [/^device disabled$/i,                                 '장비가 비활성 상태라 쓸 수 없습니다.'],
   [/^Device limit reached \(max (\d+)\)/i,               (m) => `장비는 최대 ${m[1]}대까지 등록할 수 있습니다.`],
@@ -271,6 +272,13 @@ const PollingState = (() => {
   // 서버 연결이 끊기거나 돌아올 때 알림(화면마다 따로 처리하지 않게 topbar 한 곳에서 표시)
   function onOnlineChange(fn) { onlineListeners.push(fn); }
 
+  // 시작·정지가 거부됐을 때의 안내 문구(서버 문구를 한글로) — 실패하면 lastError에 남긴다
+  let lastError = "";
+  async function failText(res, fallback) {
+    const d = await res.json().catch(() => ({}));
+    return errText(d.error) ?? `${fallback} (HTTP ${res.status})`;
+  }
+
   async function start() {
     try {
       const res = await apiFetch("/api/polling/start", {
@@ -278,11 +286,12 @@ const PollingState = (() => {
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      if (!res.ok) return false;
+      if (!res.ok) { lastError = await failText(res, "폴링을 시작하지 못했습니다."); return false; }
       running = true;
       notify();
       return true;
     } catch {
+      lastError = "서버에 연결할 수 없습니다.";
       return false;
     }
   }
@@ -297,11 +306,12 @@ const PollingState = (() => {
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      if (!res.ok) return false;
+      if (!res.ok) { lastError = await failText(res, "폴링을 정지하지 못했습니다."); return false; }
       running = false;
       notify();
       return true;
     } catch {
+      lastError = "서버에 연결할 수 없습니다.";
       return false;
     }
   }
@@ -330,6 +340,7 @@ const PollingState = (() => {
     onOnlineChange,
     get running() { return running; },
     get online() { return online; },
+    get lastError() { return lastError; },
   };
 })();
 

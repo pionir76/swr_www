@@ -187,13 +187,11 @@ pollingPill.addEventListener("click", async () => {
   pollingPill.disabled = true;
   showBusy();
   const minDelay = new Promise(r => setTimeout(r, 800));
-  if (PollingState.running) {
-    await Promise.all([PollingState.stop(true), minDelay]);
-  } else {
-    await Promise.all([PollingState.start(), minDelay]);
-  }
+  const [ok] = await Promise.all([PollingState.running ? PollingState.stop(true) : PollingState.start(), minDelay]);
   hideBusy();
   pollingPill.disabled = false;
+  // 거부되면 사유를 알려 준다(예: 사용 중인 장비가 없어 시작할 수 없음)
+  if (!ok) window.alert(PollingState.lastError);
 });
 
 // ── User Dropdown ─────────────────────────────────────────────────────────────
