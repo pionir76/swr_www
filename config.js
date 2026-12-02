@@ -164,6 +164,8 @@ const API_ERRORS = [
   [/^scale must be/i,                                    '스케일은 0이 아닌 숫자여야 합니다.'],
   [/^tagName( and type)? (is|are) required|^name is required/i, '이름(태그명)을 입력하세요.'],
   [/^displayName cannot be empty/i,                      '표시명을 입력하세요.'],
+  [/^Invalid level:/i,                                   '로그 수준 값이 올바르지 않습니다.'],
+  [/^afterId must be/i,                                  '요청 값이 올바르지 않습니다.'],
   [/^Invalid JSON body/i,                                '요청 형식이 올바르지 않습니다.'],
 ];
 function errText(error) {

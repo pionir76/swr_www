@@ -4,7 +4,7 @@
 // (hrms-view-main 대시보드의 이벤트 띠와 같은 방식).
 //
 // 장치 부하를 줄이는 규칙:
-//   - 경보는 처음 한 번만 최근 목록을 받고, 그 뒤로는 "마지막으로 받은 시각 이후"만 묻는다(새 것이 없으면 빈 응답).
+//   - 경보는 처음 한 번만 최근 목록을 받고, 그 뒤로는 afterId로 "지금까지 받은 것보다 새 로그"만 묻는다(없으면 빈 응답).
 //   - 시스템 상태(리소스·기록 상태)는 30초마다. 리소스는 백엔드가 캐시해 둔 값이다.
 //   - 브라우저 탭이 가려져 있으면 쉬고, 다시 보이면 바로 한 번 갱신한다.
 // main.js가 로그인 확인 뒤 AppFooter.start()를 부른다.
@@ -16,7 +16,7 @@ const AppFooter = (() => {
   const LEVELS       = ['ERROR', 'WARN'];
   const LEVEL_LABEL  = { ERROR: '오류', WARN: '경고' };
 
-  const st = { alerts: [], lastTs: null, newCount: 0, open: false, filter: '', tick: 0, busy: false };
+  const st = { alerts: [], maxId: null, newCount: 0, open: false, filter: '', tick: 0, busy: false };
   let els = null;
 
   const badge = (level) => `<span class="ft-badge ${level === 'ERROR' ? 'error' : 'warn'}">${LEVEL_LABEL[level] ?? escHtml(level)}</span>`;
@@ -30,25 +30,20 @@ const AppFooter = (() => {
   }
 
   // ── 경보(경고·오류 로그) ──
-  async function fetchLevel(level) {
-    const p = new URLSearchParams({ level, limit: '50', offset: '0' });
-    if (st.lastTs) p.set('from', st.lastTs);   // 이 시각부터(포함) — 이미 받은 것은 id로 걸러 낸다
-    const res = await apiFetch(`/api/logs?${p}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()).logs ?? [];
-  }
-
+  // 처음에는 최근 50건, 그 뒤로는 afterId(지금까지 받은 가장 큰 id)로 새 로그만 받는다 —
+  // 요청은 한 번이고, 서버가 새 것만 주므로 중복을 거를 필요가 없다.
   async function loadAlerts() {
-    const first = st.lastTs === null && st.alerts.length === 0;
-    const lists = await Promise.all(LEVELS.map(fetchLevel));
-    const known = new Set(st.alerts.map((a) => a.id));
-    const fresh = lists.flat().filter((a) => !known.has(a.id));
+    const first = st.maxId === null;
+    // 쉼표는 글자 그대로 보낸다 — URLSearchParams는 쉼표를 %2C로 바꾸는데, 서버가 그 값을 풀지 않아 400이 된다
+    const q = `level=${LEVELS.join(',')}&` + (first ? 'limit=50' : `afterId=${st.maxId}`);
+    const res = await apiFetch(`/api/logs?${q}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const fresh = (await res.json()).logs ?? [];   // 새것부터
+    if (first) st.maxId = 0;
     if (!fresh.length) { if (first) renderTicker(); return; }
+    st.maxId = Math.max(st.maxId, ...fresh.map((a) => a.id));
     if (!first) fresh.forEach((a) => { a._new = true; });
-    st.alerts = [...fresh, ...st.alerts]
-      .sort((a, b) => (a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : b.id - a.id))
-      .slice(0, KEEP);
-    st.lastTs = String(st.alerts[0].timestamp).slice(0, 19);
+    st.alerts = [...fresh, ...st.alerts].slice(0, KEEP);
     if (!first && !st.open) st.newCount += fresh.length;
     renderTicker();
     renderPanel();
