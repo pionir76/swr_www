@@ -1223,43 +1223,124 @@
           fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${d.token}` }, body: '{}' });
       }).catch(() => {});
 
-      // 모달 닫고 busy 상태 전환
       closeFactoryResetModal();
-      const idleEl = $('#factoryResetIdle');
-      const busyEl = $('#factoryResetBusy');
-      if (idleEl) idleEl.hidden = true;
-      if (busyEl) busyEl.hidden = false;
-
-      // 공장 초기화 (최소 3초 busy)
-      const minDelay = new Promise((r) => setTimeout(r, 3000));
-      const [frRes] = await Promise.all([
-        apiFetch('/api/maintenance/factory-reset', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body:    '{}',
-        }),
-        minDelay,
-      ]);
-
-      if (!frRes.ok) {
-        const e = await frRes.json().catch(() => ({}));
-        throw new Error(errText(e.error) ?? `HTTP ${frRes.status}`);
-      }
-
-      // 초기화가 끝나면 장치가 스스로 재부팅한다(응답 뒤 15초 안에 시작, 다시 접속되기까지 약 1분).
-      // 재시작 API는 부르지 않는다.
-      waitForRestart('공장 초기화가 끝났습니다. 장치를 재부팅하는 중입니다(약 1분).\n다시 연결되면 로그인 화면으로 이동합니다.\n초기화 뒤 관리자 계정은 admin / admin 입니다.',
-        { maxSec: 180, assumeDoneSec: 60 });
-    } catch (err) {
-      showMsg(`공장 초기화 실패: ${err.message}`, 'error');
-      const idleEl = $('#factoryResetIdle');
-      const busyEl = $('#factoryResetBusy');
-      if (busyEl) busyEl.hidden = true;
-      if (idleEl) idleEl.hidden = false;
+      runFactoryReset();
+    } catch {
+      if (errEl) { errEl.textContent = '서버에 연결할 수 없습니다. 다시 시도하세요.'; errEl.hidden = false; }
     } finally {
       if (confirmBtn) confirmBtn.disabled = false;
     }
   });
+
+  // ── 공장 초기화 진행 창 ──────────────────────────────────────────
+  // 초기화(서버) → 재부팅(응답 뒤 15초 안에 시작, 다시 접속되기까지 약 1분) → 다시 연결의 세 단계를
+  // 가운데 창에 단계 표시와 진행률로 보여 준다. 재시작 API는 부르지 않는다(장치가 스스로 재부팅).
+  //   진행률: 초기화 0→35%(순식간에 끝나도 3초에 걸쳐 올린다), 재부팅 35→90%(약 40초 기준, 넘으면 90%에서 기다림),
+  //           다시 연결 90→100%(2초 동안 보여 줌). 끝나면 5초를 세고 로그인 화면으로 간다.
+  const FR_RESET_MS  = 3000;    // 초기화 단계를 보여 주는 최소 시간
+  const FR_REBOOT_MS = 40000;   // 재부팅이 걸리는 시간의 기준(진행률 계산용)
+  const FR_READY_MS  = 2000;    // '다시 연결' 단계를 보여 주는 시간
+  const FR_LEAVE_SEC = 5;       // 로그인 화면으로 가기 전 기다리는 시간(초)
+
+  async function runFactoryReset() {
+    const modal = $('#frProgressModal');
+    if (!modal) return;
+    const steps = (name) => $(`#frSteps [data-step="${name}"]`);
+    const setStep = (name, state, note = '') => {
+      const li = steps(name); if (!li) return;
+      li.className = state; li.querySelector('em').textContent = note;
+    };
+    const fill = $('#frBarFill'), pctEl = $('#frProgressPct'), msgEl = $('#frProgressMsg');
+    const setPct = (v) => { const p = Math.max(0, Math.min(100, Math.round(v))); fill.style.width = `${p}%`; pctEl.textContent = `${p}%`; };
+    const elapsed = (t0) => `${Math.floor((Date.now() - t0) / 1000)}초`;
+
+    // 처음 상태
+    ['reset', 'reboot', 'ready'].forEach((n) => setStep(n, ''));
+    $('.fr-bar', modal).classList.remove('fail');
+    $('#frProgressActions').hidden = true;
+    $('#frProgressNote').hidden = false;
+    $('#frProgressSub').textContent = '진행하는 동안 이 창을 닫거나 전원을 끄지 마세요.';
+    setPct(0);
+    modal.hidden = false;
+
+    // 진행률을 시간에 맞춰 조금씩 올린다(phase가 바뀌면 그 구간으로 넘어간다)
+    let phase = 'reset', phaseStart = Date.now();
+    const timer = setInterval(() => {
+      const t = Date.now() - phaseStart;
+      if (phase === 'reset') {
+        setPct(Math.min(35, (t / FR_RESET_MS) * 35));
+        steps('reset').querySelector('em').textContent = elapsed(phaseStart);
+      } else if (phase === 'reboot') {
+        // 기준 시간까지는 고르게, 그 뒤로는 90%에서 기다린다
+        setPct(35 + Math.min(55, (t / FR_REBOOT_MS) * 55));
+        steps('reboot').querySelector('em').textContent = elapsed(phaseStart);
+      } else if (phase === 'ready') {
+        setPct(90 + Math.min(10, (t / FR_READY_MS) * 10));
+      }
+    }, 200);
+    const fail = (stepName, text) => {
+      clearInterval(timer);
+      setStep(stepName, 'fail');
+      $('.fr-bar', modal).classList.add('fail');
+      msgEl.textContent = text;
+      $('#frProgressSub').textContent = '공장 초기화를 끝내지 못했습니다.';
+      $('#frProgressNote').hidden = true;
+      $('#frProgressActions').hidden = false;
+    };
+
+    // 1) 초기화
+    setStep('reset', 'active');
+    msgEl.textContent = '설정과 데이터를 공장 출고 상태로 되돌리는 중입니다…';
+    let res;
+    try {
+      [res] = await Promise.all([
+        apiFetch('/api/maintenance/factory-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+        new Promise((r) => setTimeout(r, FR_RESET_MS)),
+      ]);
+    } catch {
+      fail('reset', '서버에 연결할 수 없습니다. 설정은 바뀌지 않았을 수 있습니다.');
+      return;
+    }
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      fail('reset', `초기화 실패: ${errText(e.error) ?? `HTTP ${res.status}`}`);
+      return;
+    }
+    setStep('reset', 'done', '완료');
+
+    // 2) 재부팅
+    phase = 'reboot'; phaseStart = Date.now();
+    setStep('reboot', 'active');
+    msgEl.textContent = '초기화가 끝났습니다. 장치가 재부팅을 시작하기를 기다리는 중입니다…';
+    const result = await waitForDevice({
+      maxSec: 180, assumeDoneSec: 60,
+      onDown: () => { msgEl.textContent = '장치를 재부팅하는 중입니다…'; },
+    });
+    if (result !== 'up') {
+      fail('reboot', '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.');
+      return;
+    }
+
+    // 3) 다시 연결 — 단계가 넘어가는 것이 보이도록 잠깐 '확인 중'을 보여 준 뒤 완료로 바꾼다
+    setStep('reboot', 'done', elapsed(phaseStart));
+    phase = 'ready'; phaseStart = Date.now();
+    setStep('ready', 'active', '확인 중');
+    msgEl.textContent = '장치가 다시 켜졌습니다. 연결을 확인하는 중입니다…';
+    await new Promise((r) => setTimeout(r, FR_READY_MS));
+    clearInterval(timer);
+    setStep('ready', 'done', '연결됨');
+    setPct(100);
+    $('#frProgressSub').textContent = '공장 초기화가 끝났습니다.';
+
+    // 화면이 갑자기 바뀌지 않게 5초를 세고 로그인 화면으로 간다
+    for (let left = FR_LEAVE_SEC; left > 0; left--) {
+      msgEl.textContent = `곧 로그인 화면으로 이동합니다… ${left}초`;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    window.location.replace('./login.html');
+  }
+
+  $('#frProgressClose')?.addEventListener('click', () => { $('#frProgressModal').hidden = true; });
 
   // ── 트렌드 설정 ──────────────────────────────────────────────────
 

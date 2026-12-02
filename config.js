@@ -179,34 +179,42 @@ function errText(error) {
 }
 
 // ── 재시작 기다리기 ────────────────────────────────────────────────────────────
-// 재시작·공장 초기화 뒤에 부른다. 화면을 덮고, 장치가 다시 응답하면 로그인 화면으로 보낸다
-// (재시작하면 로그인 세션이 모두 끝난다). 끝내 응답이 없으면 안내만 남긴다.
-//   maxSec        이 시간까지 응답이 없으면 포기하고 안내를 남긴다
+// 장치(프로그램)가 내려갔다가 다시 응답할 때까지 2초마다 확인한다. 'up' 또는 'timeout'으로 끝난다.
+//   maxSec        이 시간까지 응답이 없으면 'timeout'
 //   assumeDoneSec 내려가는 것을 못 봤어도 이 시간이 지나 응답이 있으면 끝난 것으로 본다
 //                 (프로그램 재시작은 몇 초, 장치 재부팅은 시작까지 15초쯤 걸리므로 재부팅은 넉넉히 준다)
-function waitForRestart(message, { maxSec = 120, assumeDoneSec = 15 } = {}) {
+//   onDown        내려간 것을 처음 봤을 때 한 번 부른다(진행 표시용)
+function waitForDevice({ maxSec = 120, assumeDoneSec = 15, onDown = null } = {}) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let sawDown = false;
+    const tick = async () => {
+      let up = false;
+      try {
+        const res = await fetch(`${API_BASE}/api/system/language`, { cache: 'no-store' });   // 인증이 필요 없는 조회
+        up = res.ok;
+      } catch { /* 아직 내려가 있음 */ }
+      if (!up && !sawDown) { sawDown = true; onDown?.(); }
+      const sec = (Date.now() - started) / 1000;
+      if (up && (sawDown || sec > assumeDoneSec)) { resolve('up'); return; }
+      if (sec > maxSec) { resolve('timeout'); return; }
+      setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 2000);
+  });
+}
+
+// 프로그램 재시작 뒤에 부른다. 화면을 덮고, 다시 응답하면 로그인 화면으로 보낸다
+// (재시작하면 로그인 세션이 모두 끝난다). 끝내 응답이 없으면 안내만 남긴다.
+function waitForRestart(message, opts = {}) {
   const overlay = $('#busyOverlay');
   const textEl  = overlay?.querySelector('p');
-  const setText = (t) => { if (textEl) textEl.textContent = t; };
   if (overlay) overlay.hidden = false;
-  if (textEl) { textEl.style.whiteSpace = 'pre-line'; textEl.style.textAlign = 'center'; }   // 안내가 여러 줄일 수 있다
-  setText(message);
-  const started = Date.now();
-  let sawDown = false;
-  const tick = async () => {
-    let up = false;
-    try {
-      const res = await fetch(`${API_BASE}/api/system/language`, { cache: 'no-store' });   // 인증이 필요 없는 조회
-      up = res.ok;
-    } catch { /* 아직 내려가 있음 */ }
-    if (!up) sawDown = true;
-    const sec = (Date.now() - started) / 1000;
-    // 내려갔다가 올라온 것을 봤거나, 내려가는 것을 못 봤어도 충분히 지났으면 끝난 것으로 본다
-    if (up && (sawDown || sec > assumeDoneSec)) { window.location.replace('./login.html'); return; }
-    if (sec > maxSec) { setText('장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.'); return; }
-    setTimeout(tick, 2000);
-  };
-  setTimeout(tick, 2000);
+  if (textEl) textEl.textContent = message;
+  waitForDevice(opts).then((r) => {
+    if (r === 'up') window.location.replace('./login.html');
+    else if (textEl) textEl.textContent = '장치가 응답하지 않습니다. 전원과 네트워크를 확인한 뒤 화면을 새로 고치세요.';
+  });
 }
 
 // select에 값을 넣는다. 목록에 없는 값이면 선택지를 하나 더해 그대로 보여 준다 —

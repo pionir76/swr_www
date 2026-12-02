@@ -449,13 +449,6 @@
                 <button class="btn danger" id="factoryResetBtn">공장 초기화</button>
               </div>
             </div>
-
-            <div id="factoryResetBusy" hidden>
-              <div class="restore-status-box">
-                <div class="restore-spinner"></div>
-                <span>공장 초기화 중…</span>
-              </div>
-            </div>
           </article>
 
         </div>
@@ -684,6 +677,33 @@
       <div class="modal-actions">
         <button class="btn ghost" type="button" id="factoryResetModalCancel">취소</button>
         <button class="btn danger" type="button" id="factoryResetModalConfirm">확인 및 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공장 초기화 진행 창: 초기화 → 재부팅 → 다시 연결까지 단계와 진행률을 보여 준다 -->
+  <div class="modal-backdrop" id="frProgressModal" hidden>
+    <div class="modal-card fr-progress-card" role="dialog" aria-modal="true" aria-labelledby="frProgressTitle">
+      <div class="fr-progress-head">
+        <div class="maintenance-icon factory-reset-icon">✕</div>
+        <div>
+          <h2 id="frProgressTitle">공장 초기화</h2>
+          <p id="frProgressSub">진행하는 동안 이 창을 닫거나 전원을 끄지 마세요.</p>
+        </div>
+      </div>
+
+      <ol class="fr-steps" id="frSteps">
+        <li data-step="reset"><i></i><span>설정·데이터 초기화</span><em></em></li>
+        <li data-step="reboot"><i></i><span>장치 재부팅</span><em></em></li>
+        <li data-step="ready"><i></i><span>다시 연결</span><em></em></li>
+      </ol>
+
+      <div class="fr-bar"><span id="frBarFill"></span></div>
+      <div class="fr-bar-row"><span id="frProgressMsg">준비 중…</span><b id="frProgressPct">0%</b></div>
+
+      <p class="fr-note" id="frProgressNote">초기화 뒤 관리자 계정은 <b>admin / admin</b> 입니다.</p>
+      <div class="modal-actions" id="frProgressActions" hidden>
+        <button class="btn ghost" type="button" id="frProgressClose">닫기</button>
       </div>
     </div>
   </div>

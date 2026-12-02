@@ -1280,3 +1280,172 @@
 }
 .xfer-done .xfer-icon { border-color: rgba(76, 217, 107, 0.6); color: #5fe07c; }
 .xfer-done strong { display: block; color: #dceee1; font-size: 15px; font-weight: 800; }
+
+/* ── 공장 초기화 진행 창 ───────────────────────────────────────────────────── */
+.fr-progress-card {
+  max-width: 520px;
+  border-color: rgba(255, 93, 98, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 32px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 93, 98, 0.08);
+}
+
+.fr-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.fr-progress-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.fr-progress-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #8fa0b7;
+}
+
+.fr-steps {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(8, 14, 22, 0.35);
+}
+
+.fr-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: #6f8098;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fr-steps li + li {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.fr-steps li em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #8fa0b7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 단계 표시: 대기(빈 원) / 진행(도는 원) / 완료(체크) / 실패(×) */
+.fr-steps li i {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.fr-steps li.active {
+  color: #e8ecf5;
+}
+
+.fr-steps li.active i {
+  border-color: rgba(47, 128, 255, 0.25);
+  border-top-color: var(--blue);
+  animation: fr-spin 0.8s linear infinite;
+}
+
+.fr-steps li.done {
+  color: #b9c8dd;
+}
+
+.fr-steps li.done i {
+  border-color: var(--green);
+  background: rgba(76, 217, 107, 0.16);
+  color: var(--green);
+}
+
+.fr-steps li.done i::before { content: "✓"; }
+
+.fr-steps li.fail {
+  color: #ff8a97;
+}
+
+.fr-steps li.fail i {
+  border-color: var(--red);
+  background: rgba(255, 93, 98, 0.14);
+  color: var(--red);
+}
+
+.fr-steps li.fail i::before { content: "×"; }
+
+@keyframes fr-spin {
+  to { transform: rotate(360deg); }
+}
+
+.fr-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.fr-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue), #42c7ff);
+  transition: width 0.3s linear;
+}
+
+.fr-bar.fail span {
+  background: var(--red);
+}
+
+.fr-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #c7d2e4;
+}
+
+.fr-bar-row b {
+  font-variant-numeric: tabular-nums;
+  color: #e8ecf5;
+}
+
+.fr-note {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(47, 128, 255, 0.08);
+  border: 1px solid rgba(47, 128, 255, 0.22);
+  font-size: 13px;
+  color: #b9c8dd;
+}
+
+.fr-note b {
+  color: #e8ecf5;
+}
+
+.fr-progress-card .modal-actions {
+  margin-top: 18px;
+}
+
+/* 진행 중에는 [닫기]를 보이지 않는다(.modal-actions의 display:flex가 hidden을 이기지 않게) */
+.fr-progress-card .modal-actions[hidden],
+.fr-note[hidden] {
+  display: none;
+}
