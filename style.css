@@ -452,6 +452,9 @@ body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manage
 .hi--register     { -webkit-mask: url(assets/icons/register_nav.svg) center / contain no-repeat; mask: url(assets/icons/register_nav.svg) center / contain no-repeat; }
 .hi--realtime     { -webkit-mask: url(assets/icons/realtime_nav.svg) center / contain no-repeat; mask: url(assets/icons/realtime_nav.svg) center / contain no-repeat; }
 .hi--detail       { -webkit-mask: url(assets/icons/detail.svg) center / contain no-repeat; mask: url(assets/icons/detail.svg) center / contain no-repeat; }
+.hi--network      { -webkit-mask: url(assets/icons/port_field.svg) center / contain no-repeat; mask: url(assets/icons/port_field.svg) center / contain no-repeat; }
+.hi--serial       { -webkit-mask: url(assets/icons/serial.svg) center / contain no-repeat; mask: url(assets/icons/serial.svg) center / contain no-repeat; }
+.hi--modbus       { -webkit-mask: url(assets/icons/modbus.svg) center / contain no-repeat; mask: url(assets/icons/modbus.svg) center / contain no-repeat; }
 
 .table-wrap {
   overflow: hidden;
