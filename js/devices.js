@@ -27,6 +27,7 @@
   const protocolSelect    = $("#protocolSelect");
   const tableBody         = $("#deviceTableBody");
   const summary           = $("#deviceSummary");
+  const DEVICE_MAX        = 20;   // 장비 최대 대수(서버 제한과 같은 값)
   const selectAllCheckbox = $("#selectAllCheckbox");
 
   // 상세 정보 패널
@@ -794,7 +795,16 @@
       }
 
       renderDeviceRows();
-      if (summary) summary.textContent = `총 ${devices.length}대`;
+      // 장비는 최대 20대(서버 제한) — 개수를 "n / 20"으로 보여 주고, 다 차면 추가를 막는다
+      const full = devices.length >= DEVICE_MAX;
+      if (summary) {
+        summary.textContent = `${devices.length} / ${DEVICE_MAX}대`;
+        summary.classList.toggle('full', full);
+      }
+      if (addDeviceBtn) {
+        addDeviceBtn.disabled = full;
+        addDeviceBtn.title = full ? `장비를 더 추가할 수 없습니다(최대 ${DEVICE_MAX}대).` : '';
+      }
       if (selectedDeviceId) {
         fillMeta(devices.find((d) => d.id === selectedDeviceId), statusById[selectedDeviceId]);
       }

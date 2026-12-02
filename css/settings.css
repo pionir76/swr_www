@@ -140,6 +140,7 @@
 .network-card-head p { word-break: keep-all; }
 .network-card.net-stale .net-info { opacity: 0.45; }          /* 응답 없음: 마지막 값은 흐리게 */
 .net-stale-note { margin: 12px 2px 0; color: #fbbf24; font-size: 12.5px; }
+.settings-card-note { margin: 12px 2px 0; color: #7a8fa6; font-size: 12.5px; }   /* 카드 아래 안내 한 줄 */
 
 /* 네트워크 탭: 넓은 모니터에서 가로로 늘어지지 않게 최대 너비 */
 .tab-content[data-tab="settings"] { max-width: 1320px; }

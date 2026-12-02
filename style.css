@@ -1022,6 +1022,12 @@ select option {
   margin-bottom: 16px;
 }
 
+/* 목록 개수 "n / 최대" — 한도가 다 차면 강조(장비·레지스터 목록) */
+.table-summary.full {
+  color: var(--amber);
+  font-weight: 700;
+}
+
 .table-summary {
   color: #9fb0c5;
   font-size: 14px;
