@@ -458,6 +458,10 @@ body:not([data-role="admin"]):not([data-role="manager"]) [data-perm-lock="manage
 .hi--network      { -webkit-mask: url(assets/icons/port_field.svg) center / contain no-repeat; mask: url(assets/icons/port_field.svg) center / contain no-repeat; }
 .hi--serial       { -webkit-mask: url(assets/icons/serial.svg) center / contain no-repeat; mask: url(assets/icons/serial.svg) center / contain no-repeat; }
 .hi--modbus       { -webkit-mask: url(assets/icons/modbus.svg) center / contain no-repeat; mask: url(assets/icons/modbus.svg) center / contain no-repeat; }
+.hi--disk         { -webkit-mask: url(assets/icons/disk.svg) center / contain no-repeat; mask: url(assets/icons/disk.svg) center / contain no-repeat; }
+.hi--system       { -webkit-mask: url(assets/icons/setup_nav.svg) center / contain no-repeat; mask: url(assets/icons/setup_nav.svg) center / contain no-repeat; }
+.hi--trend        { -webkit-mask: url(assets/icons/trend_nav.svg) center / contain no-repeat; mask: url(assets/icons/trend_nav.svg) center / contain no-repeat; }
+.hi--log          { -webkit-mask: url(assets/icons/log_nav.svg) center / contain no-repeat; mask: url(assets/icons/log_nav.svg) center / contain no-repeat; }
 
 .table-wrap {
   overflow: hidden;

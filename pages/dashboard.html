@@ -48,7 +48,7 @@
   <!-- 시스템 정보 카드 -->
   <section class="syscard-grid">
     <article class="panel syscard">
-      <div class="syscard-title"><span class="header-icon">◫</span>디스크</div>
+      <div class="syscard-title"><span class="header-icon hi hi--disk" aria-hidden="true"></span>디스크</div>
       <div class="syscard-body">
         <div class="syscard-row"><span>사용</span><span id="scDiskUsed">—</span></div>
         <div class="syscard-row"><span>전체</span><span id="scDiskTotal">—</span></div>
@@ -59,7 +59,7 @@
       </div>
     </article>
     <article class="panel syscard">
-      <div class="syscard-title"><span class="header-icon">⚙</span>시스템</div>
+      <div class="syscard-title"><span class="header-icon hi hi--system" aria-hidden="true"></span>시스템</div>
       <div class="syscard-body">
         <div class="syscard-row"><span>버전</span><span id="scSysVer">—</span></div>
         <div class="syscard-row"><span>리비전</span><span id="scSysRev">—</span></div>
@@ -109,7 +109,7 @@
                 <th>연결 방식</th>
                 <th>프로토콜</th>
                 <th>상태</th>
-                <th style="text-align:right">응답(ms)</th>
+                <th style="text-align:right">수집 시간(ms)</th>
               </tr>
             </thead>
             <tbody id="deviceStatusBody"></tbody>
@@ -146,7 +146,7 @@
       <!-- 트렌드 기록 -->
       <article class="panel trend-panel">
         <div class="panel-header">
-          <h2><span class="header-icon">↗</span>트렌드 기록</h2>
+          <h2><span class="header-icon hi hi--trend" aria-hidden="true"></span>트렌드 기록</h2>
           <span class="trend-info" id="trendInfo" hidden></span>
           <span class="trend-rec-badge" id="trendRecBadge" hidden><span class="trend-rec-dot"></span>REC</span>
         </div>
@@ -160,7 +160,7 @@
       <!-- 최근 로그 -->
       <article class="panel log-panel">
         <div class="panel-header">
-          <h2><span class="header-icon">☷</span>최근 로그</h2>
+          <h2><span class="header-icon hi hi--log" aria-hidden="true"></span>최근 로그</h2>
           <button class="btn-text" id="logAllBtn">전체 보기 ›</button>
         </div>
         <div class="log-list" id="logList"></div>
@@ -188,7 +188,7 @@
             <th>연결 방식</th>
             <th>프로토콜</th>
             <th>상태</th>
-            <th style="text-align:right">응답(ms)</th>
+            <th style="text-align:right">수집 시간(ms)</th>
             <th>마지막 오류</th>
           </tr>
         </thead>
