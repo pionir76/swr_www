@@ -129,6 +129,9 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 // 포트 주소 오류 문구의 포트 이름(field/service) → 화면 이름
 const _portKo = (role) => (role === 'service' ? '서비스 포트' : '필드 포트');
 const API_ERRORS = [
+  [/^Register limit reached for this device \(max (\d+)\)/i,              (m) => `이 장비에는 레지스터를 더 추가할 수 없습니다(장비당 최대 ${m[1]}개).`],
+  [/^Device not found$/i,                                                  '장비를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 시도하세요.'],
+  [/^backup has a device with more than (\d+) registers/i,                 (m) => `백업에 레지스터가 ${m[1]}개를 넘는 장비가 있어 복원할 수 없습니다(장비당 최대 ${m[1]}개).`],
   [/^sessionTimeoutMinutes must be/i,                                      '세션 타임아웃은 0(적용 안 함)~1440분 사이여야 합니다.'],
   // 포트 주소 설정(PUT /api/system/network) — 화면이 먼저 막지만 서버가 거절했을 때도 한글로
   [/^Invalid IP address for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 IP 주소 형식이 올바르지 않습니다.`],

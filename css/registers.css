@@ -297,3 +297,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 레지스터 개수 "n / 100" — 한도가 다 차면 강조 */
+#registerSummary.full {
+  color: var(--amber);
+  font-weight: 700;
+}

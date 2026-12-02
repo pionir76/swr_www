@@ -10,6 +10,7 @@
   const deviceSelect = $("#deviceSelect");
   const tableBody    = $("#registerTableBody");
   const summary      = $("#registerSummary");
+  const REGISTER_MAX = 100;   // 장비당 레지스터 최대 개수(서버 제한과 같은 값)
 
   // Detail panel
   const rfTagName   = $('#rfTagName');
@@ -432,7 +433,9 @@
   async function loadRegisters(deviceId) {
     tableBody.innerHTML =
       `<tr><td colspan="10" class="muted" style="text-align:center; height:64px;">불러오는 중…</td></tr>`;
-    if (summary) summary.textContent = "불러오는 중…";
+    if (summary) { summary.textContent = "불러오는 중…"; summary.classList.remove('full'); }
+    const addBtn0 = $('#addRegisterBtn');
+    if (addBtn0) { addBtn0.disabled = false; addBtn0.title = ''; }
 
     try {
       const res = await apiFetch(`/api/devices/${deviceId}/registers`);
@@ -442,7 +445,17 @@
 
 
       renderRegisterRows(registers);
-      if (summary) summary.textContent = `총 ${registers.length}개`;
+      // 장비당 레지스터는 최대 100개(서버 제한) — 개수를 "n / 100"으로 보여 주고, 다 차면 추가를 막는다
+      const full = registers.length >= REGISTER_MAX;
+      if (summary) {
+        summary.textContent = `${registers.length} / ${REGISTER_MAX}개`;
+        summary.classList.toggle('full', full);
+      }
+      const addBtn = $('#addRegisterBtn');
+      if (addBtn) {
+        addBtn.disabled = full;
+        addBtn.title = full ? `이 장비에는 레지스터를 더 추가할 수 없습니다(장비당 최대 ${REGISTER_MAX}개).` : '';
+      }
     } catch (err) {
       tableBody.innerHTML =
         `<tr><td colspan="10" style="text-align:center; height:64px; color:#ff8c91;">${escHtml(err.message)}</td></tr>`;
