@@ -26,6 +26,16 @@
 
 ---
 
+## 2026-12-03 — 펌웨어 업데이트 (hex)
+
+안내문 `docs/backend-firmware-update-notice.md`. TM2KMF-STD와 같은 hex 방식입니다(사용자 결정).
+
+- 신규 `POST /api/system/firmware`(올리기·확인·풀기), `POST /api/system/firmware/apply`(적용 표시 + 재부팅), `DELETE /api/system/firmware`(올린 파일 지우기), `GET /api/system/firmware`(상태·마지막 결과·로그). 모두 관리자 전용입니다.
+- 공장 초기화 3단계에 "올려 두고 적용하지 않은 업데이트 파일 삭제"가 더해졌습니다.
+- 동작하려면 이미지에 업데이트 서비스가 있어야 합니다(빌드팀 작업 중). 없으면 `updateSupported: false`, 적용 409.
+
+---
+
 ## 2026-12-02 (8차) — 레지스터 100개, 세션 타임아웃 설정 적용
 
 프론트 요청(사용자 결정)에 따라 5차와 7차의 일부를 바꿨습니다.

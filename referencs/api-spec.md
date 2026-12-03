@@ -2234,7 +2234,7 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 |---|---|
 | 1 | 설정 파일 전체를 출고 기본값으로 |
 | 2 | DB: 장비·레지스터·HMI(태그·화면·프로젝트)·사용자(admin 제외)·로그인 이력 삭제, admin 비밀번호 `admin` |
-| 3 | 트렌드 녹화 정지, **기록 파일(`.tnd`) 모두 삭제** |
+| 3 | 트렌드 녹화 정지, **기록 파일(`.tnd`) 모두 삭제**, 올려 두고 적용하지 않은 펌웨어 업데이트 파일 삭제(2026-12-03) |
 | 4 | **이더넷 포트 주소를 기본값**(필드 192.168.0.150/24, 서비스 192.168.1.150/24)으로 (2026-12-02 추가, 재부팅 뒤 적용) |
 | 5 | 요청한 세션을 뺀 나머지 세션 종료 |
 | 6 | 시스템 로그 삭제 |
@@ -2249,3 +2249,86 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 { "ok": true, "rebooting": true, "restartRequired": false }
 ```
 > 2026-12-01까지는 `{ "ok": true, "restartRequired": true }`였고, 화면이 따로 앱 재시작을 불렀습니다.
+
+---
+
+### 펌웨어 업데이트 (2026-12-03)
+
+TM2KMF-STD와 같은 **hex 업데이트** 방식입니다. 업데이트 파일(`.hex`)은 **압축하지 않은 평면 tar**이고, 안에 적용 스크립트 `firmware-rst.sh`와 바꿀 파일들이 들어 있습니다. 서명·모델 검사·되돌리기는 없습니다(사용자 결정).
+
+1. `POST /api/system/firmware`로 파일을 올리면 서버가 확인한 뒤 `/etc/firmware/`에 풀고 파일 목록을 돌려줍니다. 이전에 올려 둔 파일은 지워집니다.
+2. 화면이 목록을 보여 주고 확인을 받은 뒤 `POST /api/system/firmware/apply`를 부르면 장치가 **재부팅**합니다.
+3. 부팅 중 swr·웹서버보다 먼저 이미지의 업데이트 서비스가 `firmware-rst.sh`를 한 번 실행하고 결과를 기록합니다.
+4. 다시 접속되면 `GET /api/system/firmware`의 `lastResult`로 결과를 보여 줍니다.
+
+- 재부팅부터 다시 접속까지 약 40초 + 스크립트 실행 시간입니다. 진행 창은 공장 초기화와 같은 방식(`GET /api/system/language`가 끊겼다가 다시 200)으로 쓰면 됩니다. 재부팅하면 다시 로그인해야 합니다.
+- 업데이트 서비스는 **이미지에 들어 있어야** 동작합니다(2026-12-03 빌드팀 작업, 새 이미지부터). 없는 이미지에서는 `updateSupported: false`이고 적용은 409입니다.
+
+#### POST /api/system/firmware
+권한: `AdminOnly`
+
+**Request Body**: `.hex` 파일 바이너리 그대로 (`Content-Type: application/octet-stream`). 64 MB 이하.
+
+**Response 200**
+```json
+{ "ok": true, "files": [ { "name": "firmware-rst.sh", "size": 52 }, { "name": "swr", "size": 1834520 } ], "totalBytes": 1835008 }
+```
+
+| 오류 | 문구 |
+|---|---|
+| 400 | `Empty file` |
+| 400 | `Not a tar file (zip and gzip are not accepted)` |
+| 400 | `The package must be a flat tar without folders: <이름>` |
+| 400 | `firmware-rst.sh is missing in the package` |
+| 413 | `Package larger than 64 MB` (lighttpd가 먼저 413을 줄 수도 있음) |
+| 507 | `Not enough storage for the package` |
+| 500 | `Cannot extract the package: <tar 오류>` |
+
+- 파일 이름은 그대로 확장자를 보지 않습니다. 화면에서 `.hex`만 고르게 해 주세요(TM2KMF와 같음).
+- 올리기만 하면 아무것도 바뀌지 않습니다. 적용하지 않고 두면 다음 업로드나 `DELETE`, 공장 초기화 때 지워집니다.
+- 시스템 로그 INFO `Firmware package uploaded by <사용자>: N file(s), B bytes`
+
+#### POST /api/system/firmware/apply
+권한: `AdminOnly`
+
+올려 둔 파일을 적용하도록 표시하고 약 2초 뒤 재부팅합니다.
+
+**Response 200**
+```json
+{ "ok": true, "rebooting": true }
+```
+| 오류 | 문구 |
+|---|---|
+| 409 | `No update package uploaded` |
+| 409 | `This image does not support web update` |
+
+- 시스템 로그 WARN `Firmware update applied by <사용자>; rebooting`
+
+#### DELETE /api/system/firmware
+권한: `AdminOnly` — 올려 두고 적용하지 않은 파일을 지웁니다. **Response 200** `{ "ok": true }`
+
+#### GET /api/system/firmware
+권한: `AdminOnly`
+
+**Response 200**
+```json
+{
+  "updateSupported": true,
+  "staged": { "files": [ { "name": "firmware-rst.sh", "size": 52 } ], "totalBytes": 52 },
+  "pending": false,
+  "lastResult": { "time": "2026-12-03 14:02:11", "result": "ok", "detail": "exit 0" },
+  "log": "…update.log 끝부분(최대 4 KB)…",
+  "build": { "ver": "1", "rev": "0", "zcode": "0", "buildCommit": "4f1c2ab", "buildTime": "2026-12-03T02:00:50Z" }
+}
+```
+| 필드 | 뜻 |
+|---|---|
+| `updateSupported` | 이미지에 업데이트 서비스가 있음(`/etc/firmware-rst.flg`가 있음) |
+| `staged` | 올려 두고 아직 적용하지 않은 파일. 없으면 `null` |
+| `pending` | 적용 표시가 남아 있음(재부팅 전). 보통 `false` |
+| `lastResult` | 마지막 업데이트 결과. 한 번도 없으면 `null`. `result`: `ok` \| `fail`(스크립트 명령 실패 또는 10분 초과) \| `rebooted`(스크립트가 재부팅함) \| `interrupted`(실행 중 전원 차단, 일부만 적용됐을 수 있음) \| `no-script` |
+| `log` | `/home/root/update/update.log`의 끝부분 |
+| `build` | 지금 실행 중인 swr의 버전(`ver`·`rev`·`zcode`)과 빌드 정보(`buildCommit`·`buildTime`). `GET /api/system/info`와 같은 값 |
+
+- swr은 시작할 때 새 `lastResult`가 있으면 시스템 로그에 남깁니다: `ok`이면 INFO, 그 밖은 ERROR `Firmware update result: <result> <detail>`.
+
