@@ -67,6 +67,8 @@
   const liveBtn     = $('#tfileLiveBtn');
   const prevBtn     = $('#tfilePrevBtn');
   const nextBtn     = $('#tfileNextBtn');
+  const firstBtn    = $('#tfileFirstBtn');
+  const lastBtn     = $('#tfileLastBtn');
   const zoomInBtn   = $('#tfileZoomInBtn');
   const zoomOutBtn  = $('#tfileZoomOutBtn');
   const rangeSelectBtn = $('#tfileRangeSelectBtn');
@@ -544,7 +546,7 @@
   // 애니메이션 도중 네비게이션 버튼을 잠근다(LIVE 잠금과는 별개) — 겹쳐서 클릭하면
   // 논리적 목표값 기준으로 다음 애니메이션이 시작돼 화면이 살짝 튀는 문제를 방지.
   function setNavAnimating(disabled) {
-    [prevBtn, nextBtn, zoomInBtn, zoomOutBtn, rangeSelectBtn, fitAllBtn]
+    [firstBtn, prevBtn, nextBtn, lastBtn, zoomInBtn, zoomOutBtn, rangeSelectBtn, fitAllBtn]
       .forEach((b) => { if (b) b.disabled = disabled; });
   }
 
@@ -563,6 +565,14 @@
     const width = Math.max(1, _viewTo - _viewFrom);
     const shift = (width / 2) * dir;
     animateViewTo(_viewFrom + shift, _viewTo + shift);
+  }
+
+  // 맨 처음(dir=-1)/맨 끝(dir=+1): 보는 폭은 그대로 두고 데이터의 처음·끝으로 이동
+  function jumpView(dir) {
+    if (!_file || _isLive) return;
+    const width = Math.max(1, _viewTo - _viewFrom);
+    if (dir < 0) animateViewTo(dataStartSec(), dataStartSec() + width);
+    else         animateViewTo(dataEndSec() - width, dataEndSec());
   }
 
   // 현재 뷰가 "파일 전체 보기" 상태인지(저장된 플래그가 아니라 실제 범위로 판단 —
@@ -606,15 +616,17 @@
     fitAllBtn.classList.toggle('active', isFitAllView());
     // 이전/다음: 더 갈 곳이 없으면 비활성(짧은 데이터는 둘 다)
     const eps = (_file.freq || 1) / 2;
-    if (prevBtn) prevBtn.disabled = _isLive || _viewFrom <= dataStartSec() + eps;
-    if (nextBtn) nextBtn.disabled = _isLive || _viewTo >= dataEndSec() - eps;
+    const atStart = _isLive || _viewFrom <= dataStartSec() + eps;
+    const atEnd   = _isLive || _viewTo >= dataEndSec() - eps;
+    [firstBtn, prevBtn].forEach((b) => { if (b) b.disabled = atStart; });
+    [nextBtn, lastBtn].forEach((b) => { if (b) b.disabled = atEnd; });
   }
 
   // LIVE 모드 동안 수동 네비게이션(버튼) 비활성화. 마우스 휠/드래그는 2안에서
   // 항상 로컬 메모리 기반이라 라이브 중에도 안전하지만, 라이브 추적을 방해하지
   // 않도록 동일하게 잠가둔다.
   function setNavDisabled(disabled) {
-    [prevBtn, nextBtn, zoomInBtn, zoomOutBtn, rangeSelectBtn].forEach((b) => { if (b) b.disabled = disabled; });
+    [firstBtn, prevBtn, nextBtn, lastBtn, zoomInBtn, zoomOutBtn, rangeSelectBtn].forEach((b) => { if (b) b.disabled = disabled; });
     // LIVE 진입 시 구간 보기 모드는 해제(드래그는 팬으로 복귀) — 라이브 추적 중엔
     // 어차피 버튼이 잠기지만, 드래그 설정 자체도 정상 상태로 되돌려 둔다.
     if (disabled && _rangeSelectActive) {
@@ -1279,8 +1291,8 @@
   }
 
   const NEEDLE_ICONS = {
-    overlap: '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M7 3l5-2.5v5z"/><path d="M7 8l5-2.5v5z"/><path d="M7 13l5-2.5v5z"/><path d="M4 1v14" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>',
-    spread:  '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M3 3l4-2.3v4.6z"/><path d="M7 8l4-2.3v4.6z"/><path d="M11 13l4-2.3v4.6z"/><path d="M1 1v14" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>',
+    overlap: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M7 3l5-2.5v5z"/><path d="M7 8l5-2.5v5z"/><path d="M7 13l5-2.5v5z"/><path d="M4 1v14" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>',
+    spread:  '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 3l4-2.3v4.6z"/><path d="M7 8l4-2.3v4.6z"/><path d="M11 13l4-2.3v4.6z"/><path d="M1 1v14" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>',
   };
 
   function updateNeedleBtn() {
@@ -1476,6 +1488,8 @@
 
   if (prevBtn)    prevBtn.addEventListener('click',    () => shiftView(-1));
   if (nextBtn)    nextBtn.addEventListener('click',    () => shiftView(1));
+  if (firstBtn)   firstBtn.addEventListener('click',   () => jumpView(-1));
+  if (lastBtn)    lastBtn.addEventListener('click',    () => jumpView(1));
   if (zoomInBtn)  zoomInBtn.addEventListener('click',  () => zoomView(ZOOM_IN_FACTOR));
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomView(ZOOM_OUT_FACTOR));
   if (rangeSelectBtn) rangeSelectBtn.addEventListener('click', toggleRangeSelect);

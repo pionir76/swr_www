@@ -6,7 +6,7 @@
 
 .register-toolbar {
   display: grid;
-  grid-template-columns: 320px minmax(280px, 1fr) auto;
+  grid-template-columns: 480px minmax(240px, 1fr) auto;   /* 장비 선택 / 검색 / 타입 */
   gap: 14px;
   align-items: end;
 }

@@ -320,7 +320,7 @@
 }
 
 .tfile-nav-btn {
-  width: 30px;
+  width: 36px;
   height: 30px;
   border-radius: 7px;
   border: 1px solid var(--border);
@@ -332,6 +332,21 @@
   align-items: center;
   justify-content: center;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+/* 버튼 아이콘: 같은 굵기의 선 그림(바늘 아이콘은 채움) */
+.tfile-nav-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.tfile-nav-btn svg:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tfile-nav-btn:hover {
