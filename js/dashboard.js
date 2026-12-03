@@ -156,14 +156,14 @@
     if (kpiError)    kpiError.textContent    = err;
     if (kpiErrorPct) kpiErrorPct.textContent = pct(err);
     const sub = [unk > 0 ? `대기 ${unk}대` : '', disabled > 0 ? `비활성 ${disabled}대` : ''].filter(Boolean).join(' · ');
-    if (kpiUnknown)  kpiUnknown.textContent  = sub || '\u00a0';
+    if (kpiUnknown)  kpiUnknown.textContent  = sub || '';
   }
 
   // ── Polling Status (KPI 전용) ─────────────────────────────────────────────────
   function updatePollingStatus(running) {
     if (kpiPolling) {
       kpiPolling.textContent = running ? '실행 중' : '정지';
-      kpiPolling.className   = `kpi-value ${running ? 'violet-text' : ''}`;
+      kpiPolling.className   = running ? 'blue-text' : '';
     }
     if (kpiPollingSub) kpiPollingSub.textContent = running ? '정상' : '수집 멈춤';
   }

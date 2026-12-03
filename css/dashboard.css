@@ -1,72 +1,8 @@
-/* KPI Cards */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(170px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.kpi-card {
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(33, 48, 68, 0.95), rgba(20, 31, 45, 0.97));
-  border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), var(--shadow);
-  min-height: 126px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 24px;
-}
-
-.kpi-icon {
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 29px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.kpi-icon.blue   { color: var(--blue-2); background: rgba(47, 128, 255, 0.14); border: 1px solid rgba(47, 128, 255, 0.35); }
-.kpi-icon.green  { color: var(--green);  background: rgba(76, 217, 107, 0.13); border: 1px solid rgba(76, 217, 107, 0.32); }
-.kpi-icon.red    { color: var(--red);    background: rgba(255, 93, 98, 0.13);  border: 1px solid rgba(255, 93, 98, 0.32);  }
-.kpi-icon.violet { color: var(--violet); background: rgba(155, 108, 255, 0.13);border: 1px solid rgba(155, 108, 255, 0.32);}
-
-.kpi-label {
-  color: #b8c9dc;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-}
-
-.kpi-value {
-  margin-top: 8px;
-  font-size: 36px;
-  font-weight: 900;
-  letter-spacing: -0.05em;
-}
-
-.kpi-value small {
-  font-size: 17px;
-  color: #c7d2e4;
-  font-weight: 700;
-}
-
-.kpi-sub {
-  display: block;
-  margin-top: 4px;
-  color: #a8bcd4;
-  font-size: 13px;
-}
-
 /* Color utilities */
 .blue-text   { color: var(--blue-2); }
 .green-text  { color: var(--green);  }
 .red-text    { color: var(--red);    }
 .amber-text  { color: var(--amber);  }
-.violet-text { color: var(--violet); }
 
 /* Panel header btn-text (전체 보기) */
 .btn-text {
@@ -75,8 +11,8 @@
   padding: 0;
   cursor: pointer;
   color: #4da0ff;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .btn-text:hover {
@@ -100,10 +36,9 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(380px, 0.95fr);
-  gap: 16px;
+  gap: 22px 24px;
   align-items: stretch;
-  flex: 1;
-  flex: 1;          /* KPI·시스템 카드 아래 남는 높이를 모두 쓴다 — 안의 표·로그는 패널 안에서 스크롤 */
+  flex: 1;          /* 요약 카드 아래 남는 높이를 모두 쓴다 — 안의 표·로그는 구획 안에서 스크롤 */
   min-height: 0;
 }
 
@@ -111,17 +46,43 @@
 .side-column {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
   min-height: 0;
+}
+
+/* 본문 구획: 카드 바탕 없이 작은 제목 + 선으로 감싼 표·그래프·목록 */
+.dashboard-grid .panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.dashboard-grid .panel-header {
+  margin-bottom: 10px;
+}
+
+.dashboard-grid .panel-header h2 {
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #c9d6e5;
+}
+
+.dashboard-grid .panel-header h2 .header-icon {
+  width: 15px;
+  height: 15px;
 }
 
 /* ── 시스템 정보 카드 그리드 ─────────────────────────────────────────────────── */
 
 .syscard-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .syscard {
@@ -226,6 +187,19 @@
   text-align: right;
 }
 
+/* 통신 요약 줄: 보조 글씨(비율·대기 수) + 값 */
+.syscard-row small {
+  margin-right: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6a7f99;
+}
+
+.syscard-row b {
+  font-size: 13px;
+  font-weight: 800;
+}
+
 /* Panel header icon */
 .header-icon {
   color: var(--blue-2);
@@ -253,9 +227,9 @@
   white-space: nowrap;
 }
 
-/* Device status panel — fixed 2/5 of main-column */
+/* Device status panel — 5/11 of main-column (장비 4대가 스크롤 없이 보이는 높이) */
 .device-panel {
-  flex: 2;
+  flex: 5;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -269,9 +243,9 @@
   overflow-x: auto;
 }
 
-/* Realtime panel — fills remaining 3/5 of main-column */
+/* Realtime panel — fills remaining 6/11 of main-column */
 .realtime-panel {
-  flex: 3;
+  flex: 6;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -325,6 +299,9 @@
   flex: 1;
   min-height: 60px;
   position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
 }
 
 .trend-chart-wrap canvas {
@@ -437,19 +414,31 @@
 .log-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
 }
 
 .log-list > div {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 70px;
+  grid-template-columns: 48px minmax(0, 1fr) 70px;
   align-items: center;
   gap: 8px;
-  min-height: 35px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.018);
-  border-radius: 8px;
-  padding: 7px 10px;
+  min-height: 33px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+}
+
+.log-list > div:last-child {
+  border-bottom: 0;
+}
+
+/* 수준(INFO·WARN·ERROR)은 작게 */
+.log-list > div > :first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .log-list span {
@@ -492,14 +481,18 @@
   margin-top: 4px;
 }
 
+/* 전체 보기 창의 표는 한 줄로(로그 메시지·마지막 오류만 줄바꿈 허용) */
+#logAllModal th,
+#logAllModal td:not(:last-child),
+#deviceAllModal th,
+#deviceAllModal td:not(:last-child) {
+  white-space: nowrap;
+}
+
 /* Responsive */
 @media (max-width: 1320px) {
-  .kpi-grid {
-    grid-template-columns: repeat(3, minmax(170px, 1fr));
-  }
-
   .syscard-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .dashboard-grid {
@@ -524,24 +517,45 @@
 }
 
 @media (max-width: 720px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
-
   .syscard-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* 창이 낮으면(높이 1000px 이하) 위쪽 요약 카드를 낮춰, 아래 표·그래프가 쓸 높이를 늘린다 */
+/* 창이 낮으면(높이 1000px 이하) 위쪽 여백을 줄여, 아래 표·그래프가 쓸 높이를 늘린다 */
 @media (max-height: 1000px) {
-  .kpi-grid { margin-bottom: 12px; }
-  .kpi-card { min-height: 92px; padding: 12px 24px; }
-  .kpi-icon { width: 52px; height: 52px; font-size: 24px; }
-  .kpi-value { margin-top: 2px; font-size: 30px; }
-  .kpi-sub { margin-top: 0; }
   .syscard-grid { margin-bottom: 12px; }
   .dashboard-page .page-title-row { margin-bottom: 12px; }
+}
+
+/* 표가 세로로 스크롤될 때 제목 줄은 위에 고정(비치지 않게 불투명 바탕) — 전체 보기 창의 표도 같다 */
+.device-panel thead th,
+.realtime-panel thead th,
+.modal-table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 42px;
+  background: #1b2a3e;
+  box-shadow: inset 0 -1px 0 var(--border);   /* 고정된 동안에도 아래 구분선이 보이게 */
+}
+
+/* 세로 스크롤 바는 제목 줄 아래(목록 영역)에만 둔다. 스크롤 바 자리의 제목 줄 높이만큼은
+   표 틀의 바탕으로 제목 줄 색을 이어 칠한다. (Chromium 계열 — 다른 브라우저는 전체 높이) */
+@supports selector(::-webkit-scrollbar) {
+  .device-panel .table-wrap,
+  .realtime-table-wrap,
+  .modal-table-wrap {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    background: linear-gradient(#1b2a3e, #1b2a3e) top / 100% 42px no-repeat;
+  }
+
+  .device-panel .table-wrap::-webkit-scrollbar-track,
+  .realtime-table-wrap::-webkit-scrollbar-track,
+  .modal-table-wrap::-webkit-scrollbar-track {
+    margin-top: 43px;
+  }
 }
 
 /* 장비 통신 상태 표의 제목 줄은 줄바꿈하지 않는다("수집 시간(ms)", "연결 방식") */
