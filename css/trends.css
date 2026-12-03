@@ -580,9 +580,19 @@
 
 .tfile-stat-info { flex: 1; min-width: 0; }
 
+/* 채널 번호(CH01~CH16) — 표시/숨김 버튼 왼쪽에 흐리게 */
+.tfile-stat-chno {
+  position: absolute;
+  top: 6px;
+  right: 24px;
+  font-size: 10px;
+  color: #5c7088;
+}
+
 .tfile-stat-name {
-  font-size: 11px;
-  color: #8fa0b7;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffa94d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

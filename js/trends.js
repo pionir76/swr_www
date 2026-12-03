@@ -433,7 +433,7 @@
       // 선택된 채널이 있으면 그 채널만 굵게/원색으로 강조하고 나머지는 흐리게
       const dimmed   = _selectedCh != null && !selected;
       const dataset = {
-        label:            ch.chtag || `CH${i + 1}`,
+        label:            ch.chtag || `CH${String(i + 1).padStart(2, '0')}`,
         data:             pts.map((p) => ({ x: p.ts * 1000, y: rawToValue(p.vals[i], ch.isSigned, ch.dotpos) })),
         borderColor:      dimmed ? dimColor(color, 0.25) : color,
         backgroundColor:  'transparent',
@@ -925,9 +925,10 @@
 
     card.innerHTML =
       `<div class="stat-toggle-btn" title="${visible ? '숨기기' : '표시하기'}">${visible ? '👁' : '⊘'}</div>` +
+      `<div class="tfile-stat-chno">CH${String(i + 1).padStart(2, '0')}</div>` +
       `<div class="tfile-stat-dot" style="${dotStyle}"></div>` +
       `<div class="tfile-stat-info">` +
-        `<div class="tfile-stat-name">${escHtml(ch.chtag || `CH${i + 1}`)}</div>` +
+        `<div class="tfile-stat-name">${escHtml(ch.chtag || `CH${String(i + 1).padStart(2, '0')}`)}</div>` +
         buildStatValueHtml(i, ch, visible) +
       `</div>`;
   }

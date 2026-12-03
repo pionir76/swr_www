@@ -1692,15 +1692,21 @@
       _trendRegistersAll = (regData.registers ?? []).slice().sort((a, b) => a.id - b.id);
       _trendDevMap       = devMap;
       _trendCheckedSet   = new Set((cfg.channels ?? []).map((ch) => ch.regId));
-      _trendTagMap       = new Map((cfg.channels ?? []).map((ch) => [ch.regId, ch.tag]));
+      _trendTagMap       = new Map((cfg.channels ?? []).filter((ch) => !isOldDefaultTag(ch.tag)).map((ch) => [ch.regId, ch.tag]));
       _trendPage         = 1;
 
       renderChannelPage();
 
     } catch (err) {
-      tbodyEl.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px 0;">불러오기 실패: ${esc(err.message)}</td></tr>`;
+      tbodyEl.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px 0;">불러오기 실패: ${esc(err.message)}</td></tr>`;
     }
   }
+
+  // 트렌드 태그 기본값: 레지스터 태그명(15자까지). 태그는 파일에 Latin-1로 적히므로
+  // 한글이 섞인 레지스터 이름(displayName)은 쓰지 않는다.
+  function trendDefaultTag(r) { return String(r.tagName ?? '').trim().substring(0, 15); }
+  // 예전 기본 태그(CH_01 등)는 채널 번호와 겹치므로 "태그 없음"으로 보고 새 기본값으로 바꾼다.
+  function isOldDefaultTag(tag) { return /^CH_\d{2}$/.test(tag ?? ''); }
 
   // 현재 페이지(_trendPage)의 레지스터만 tbody에 그린다. 체크/태그 상태는
   // _trendCheckedSet/_trendTagMap에 보관되므로 페이지를 넘겨도 유지된다.
@@ -1711,7 +1717,7 @@
 
     const registers = _trendRegistersAll;
     if (registers.length === 0) {
-      tbodyEl.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px 0;">등록된 레지스터가 없습니다.</td></tr>';
+      tbodyEl.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px 0;">등록된 레지스터가 없습니다.</td></tr>';
       updateChannelCount(countEl, 0);
       renderTrendPagination(1);
       const pageInfoEl = $('#trendPageInfo');
@@ -1722,7 +1728,8 @@
     const totalPages = Math.max(1, Math.ceil(registers.length / TREND_PAGE_SIZE));
     _trendPage = Math.min(Math.max(1, _trendPage), totalPages);
 
-    // 기본 태그(CH_NN)의 슬롯 순번은 페이지와 무관하게 전체 목록 기준으로 매긴다.
+    // 채널 번호(CH01~CH16)는 체크된 레지스터를 목록 순서로 센 순번 — 페이지와 무관하게
+    // 전체 목록 기준. 트렌드 파일의 채널 순서와 같다(trends.js 카드의 CHnn과 일치).
     const slotIndexByRegId = new Map();
     let slot = 0;
     registers.forEach((r) => { if (_trendCheckedSet.has(r.id)) slotIndexByRegId.set(r.id, ++slot); });
@@ -1740,8 +1747,9 @@
       const devName  = (dev.displayName || dev.name || `장치 ${r.deviceId}`) + (dev.enabled === false ? ' (비활성)' : '');
       const regName  = r.displayName || r.tagName || '—';
 
-      const defaultTag = `CH_${String(slotIndexByRegId.get(unifiedAddr) ?? 0).padStart(2, '0')}`;
+      const defaultTag = trendDefaultTag(r);
       const tagValue   = _trendTagMap.get(unifiedAddr) || (isActive ? defaultTag : '');
+      const chNo       = isActive ? `CH${String(slotIndexByRegId.get(unifiedAddr)).padStart(2, '0')}` : '';
 
       const tr = document.createElement('tr');
       tr.innerHTML =
@@ -1750,10 +1758,11 @@
         `<td class="col-devname">${esc(devName)}</td>` +
         `<td class="col-devaddr">${r.localAddress}</td>` +
         `<td class="col-regname">${esc(regName)}</td>` +
+        `<td class="col-ch">${chNo}</td>` +
         `<td class="col-tag">` +
           `<input class="trend-tag-input" type="text" maxlength="15" ` +
-            `placeholder="${isActive ? defaultTag : 'CH_NN'}" ` +
-            `value="${tagValue}"${!isActive ? ' disabled' : ''}>` +
+            `placeholder="${esc(defaultTag)}" ` +
+            `value="${esc(tagValue)}"${!isActive ? ' disabled' : ''}>` +
         `</td>`;
 
       const cb       = tr.querySelector('input[type="checkbox"]');
@@ -1767,17 +1776,10 @@
         }
         if (e.target.checked) {
           _trendCheckedSet.add(unifiedAddr);
-          tagInput.disabled = false;
-          if (!tagInput.value.trim()) {
-            tagInput.value = `CH_${String(_trendCheckedSet.size).padStart(2, '0')}`;
-            _trendTagMap.set(unifiedAddr, tagInput.value);
-          }
         } else {
           _trendCheckedSet.delete(unifiedAddr);
-          tagInput.disabled = true;
         }
-        updateChannelCount(countEl, _trendCheckedSet.size);
-        syncSelectAll();
+        renderChannelPage();   // 채널 번호가 뒤 줄까지 바뀌므로 페이지를 다시 그린다
       });
 
       tagInput.addEventListener('input', () => { _trendTagMap.set(unifiedAddr, tagInput.value); });
@@ -1840,11 +1842,14 @@
 
   // 전체 선택은 페이지 단위가 아니라 전체 레지스터 기준(최대 16개)으로 동작한다.
   $('#trendSelectAll')?.addEventListener('change', (e) => {
-    if (e.target.checked) {
-      _trendCheckedSet = new Set(_trendRegistersAll.slice(0, 16).map((r) => r.id));
-      if (_trendRegistersAll.length > 16) showMsg('최대 16개까지만 선택됩니다.', 'error');
-    } else {
+    // 16개(또는 전체)가 다 차 있으면 전체 해제, 아니면 지금 선택은 두고 앞에서부터 16개까지 채운다.
+    if (_trendCheckedSet.size >= trendFullCount()) {
       _trendCheckedSet.clear();
+    } else {
+      for (const r of _trendRegistersAll) {
+        if (_trendCheckedSet.size >= 16) break;
+        _trendCheckedSet.add(r.id);
+      }
     }
     renderChannelPage();
   });
@@ -1853,12 +1858,15 @@
     const selectAllCb = $('#trendSelectAll');
     if (!selectAllCb) return;
 
-    const total   = _trendRegistersAll.length;
+    const full    = trendFullCount();
     const checked = _trendCheckedSet.size;
 
-    selectAllCb.indeterminate = checked > 0 && checked < total;
-    selectAllCb.checked       = total > 0 && checked === total;
+    selectAllCb.indeterminate = checked > 0 && checked < full;
+    selectAllCb.checked       = full > 0 && checked >= full;
   }
+
+  // 더 고를 수 없는 개수: 채널 한도 16개 또는 레지스터 전체 수
+  function trendFullCount() { return Math.min(16, _trendRegistersAll.length); }
 
   function updateChannelCount(countEl, n) {
     if (countEl) countEl.textContent = `(${n} / 16)`;
@@ -1885,7 +1893,7 @@
       _trendTagMap   = new Map();
       (saved.channels ?? []).forEach((ch) => {
         _trendCfgChMap[ch.regId] = ch;
-        _trendTagMap.set(ch.regId, ch.tag);
+        if (!isOldDefaultTag(ch.tag)) _trendTagMap.set(ch.regId, ch.tag);
       });
       renderChannelPage();
       showMsg('트렌드 설정이 저장되었습니다.');
@@ -1913,7 +1921,7 @@
         const regId = r.id;
         const reg   = _trendRegMap[regId]   ?? {};
         const prev  = _trendCfgChMap[regId] ?? {};
-        const tag   = (_trendTagMap.get(regId)?.trim() || `CH_${String(slotIdx).padStart(2, '0')}`).substring(0, 15);
+        const tag   = (_trendTagMap.get(regId)?.trim() || trendDefaultTag(r) || `CH${String(slotIdx).padStart(2, '0')}`).substring(0, 15);
         channels.push({
           regId,
           tag,

@@ -966,10 +966,25 @@
 }
 
 /* 테이블 */
+/* 목록 패널을 탭 내용 높이(하단 바 바로 위)까지 채우고, 남는 높이는 목록이 가진다 */
+.tab-content[data-tab="settings-trend"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-content[data-tab="settings-trend"] .settings-two-col {
+  flex: 1 0 auto;   /* 아래 [적용] 줄을 뺀 나머지 높이 */
+}
+
+.trend-channel-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .trend-table-wrap {
+  flex: 1 1 0;
   overflow-x: auto;
   overflow-y: auto;
-  max-height: calc(var(--content-h) - 544px);
   min-height: 180px;
 }
 
@@ -1042,12 +1057,18 @@
   min-width: 160px;
 }
 
+.trend-table .col-ch {
+  width: 60px;
+  color: #8fa0b7;
+  font-variant-numeric: tabular-nums;
+}
+
 .trend-table .col-tag {
-  width: 110px;
+  width: 150px;
 }
 
 .trend-tag-input {
-  width: 90px;
+  width: 130px;
   height: 24px;
   padding: 0 7px;
   background: rgba(255, 255, 255, 0.04);
