@@ -981,7 +981,6 @@
         set('sysVersion',    d.info.ver   != null ? `Ver.${String(d.info.ver).padStart(2, '0')}`     : null);
         set('sysRevision',   d.info.rev   != null ? `Rev.${String(d.info.rev).padStart(3, '0')}`     : null);
         set('sysZcode',      d.info.zcode != null ? `Zcode.${String(d.info.zcode).padStart(2, '0')}` : null);
-        set('sysLastUpdate', d.info.lastUpdateDate);
         set('sysBuild',      buildLabel(d.info));
       }
 
@@ -1368,6 +1367,120 @@
   }
 
   $('#frProgressClose')?.addEventListener('click', () => { $('#frProgressModal').hidden = true; });
+
+  // ── 시스템 업데이트(관리자) ──────────────────────────────────────
+  // .hex 파일 업로드(POST /api/system/firmware) → 파일 목록 확인 → 적용(POST …/apply) → 장치 재부팅 → 다시 로그인.
+  // 업데이트는 부팅 중에 적용되고, 결과는 다시 로그인한 뒤 이 카드의 "마지막 업데이트"에 나온다.
+  // 올리기만 하면 아무것도 바뀌지 않는다(취소하거나 다시 올리면 지워진다).
+  const FW_APPLIED_KEY = 'swr_fw_applied';   // 적용 뒤 첫 로그인 때 결과를 한 번 알려 주기 위한 표시(main.js가 읽는다)
+
+  function fwShow(state) {   // 'idle' | 'uploading' | 'staged'
+    $('#fwIdle').hidden      = state !== 'idle';
+    $('#fwUploading').hidden = state !== 'uploading';
+    $('#fwStaged').hidden    = state !== 'staged';
+  }
+  function fwMsg(text = null) {
+    const el = $('#fwMsg');
+    el.hidden = !text;
+    el.textContent = text ?? '';
+  }
+  function fwRenderStaged(staged) {
+    const files = staged?.files ?? [];
+    $('#fwStagedMeta').textContent = `${files.length}개 · ${fmtBytes(staged?.totalBytes ?? files.reduce((n, f) => n + (f.size ?? 0), 0))}`;
+    $('#fwFiles').innerHTML = files.map((f) => `<li><span>${esc(f.name)}</span><em>${fmtBytes(f.size)}</em></li>`).join('');
+    fwShow('staged');
+  }
+
+  async function loadFirmware() {
+    if (!Session.can('admin') || !$('#fwCard')) return;
+    try {
+      const res = await apiFetch('/api/system/firmware');
+      if (!res.ok) return;   // 이 기능이 없는 예전 백엔드 — 카드는 빈 값 그대로
+      const d = await res.json();
+      const b = d.build ?? {};
+      $('#fwVersion').innerHTML = `${esc(versionLabel(b) || b.version || '—')}${b.buildCommit ? ` <small>${esc(buildLabel(b))}</small>` : ''}`;
+      const last = d.lastResult, lastEl = $('#fwLast');
+      lastEl.innerHTML = last ? `${esc(fwResultText(last))}${last.detail ? ` <small>${esc(last.detail)}</small>` : ''} <small>${esc(last.time ?? '')}</small>` : '없음';
+      lastEl.classList.toggle('bad', !!last && !FW_RESULT[last.result]?.ok);
+      $('#fwLogBox').hidden = !d.log;
+      $('#fwLog').textContent = d.log ?? '';
+      const supported = d.updateSupported !== false;
+      $('#fwUnsupported').hidden = supported;
+      $('#fwBox').classList.toggle('disabled', !supported);
+      if ($('#fwUploading').hidden) { if (d.staged) fwRenderStaged(d.staged); else fwShow('idle'); }
+    } catch { /* 연결 끊김 — 상단 바가 알린다 */ }
+  }
+
+  // 파일이 수십 MB일 수 있어 진행률이 보이도록 XMLHttpRequest로 올린다(fetch는 올리는 진행률을 알려 주지 않는다)
+  function uploadFirmware(file) {
+    fwMsg();
+    if (!/\.hex$/i.test(file.name)) { fwMsg('.hex 파일만 올릴 수 있습니다.'); return; }
+    $('#fwUpName').textContent = `${file.name} (${fmtBytes(file.size)})`;
+    const setPct = (p) => { $('#fwUpPct').textContent = `${p}%`; $('#fwUpFill').style.width = `${p}%`; };
+    setPct(0);
+    fwShow('uploading');
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}/api/system/firmware`);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('Authorization', `Bearer ${getToken()}`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) setPct(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      let body = {};
+      try { body = JSON.parse(xhr.responseText); } catch { /* 웹 서버가 JSON이 아닌 오류를 준 경우(413 등) */ }
+      if (xhr.status === 401) { onSessionExpired(); return; }
+      if (xhr.status >= 200 && xhr.status < 300) { fwRenderStaged(body); return; }
+      fwShow('idle');
+      fwMsg(`올리지 못했습니다: ${errText(body.error) ?? (xhr.status === 413 ? '업데이트 파일이 너무 큽니다(최대 64 MB).' : `HTTP ${xhr.status}`)}`);
+    };
+    xhr.onerror = () => { fwShow('idle'); fwMsg('올리는 중 연결이 끊겼습니다. 다시 시도하세요.'); };
+    xhr.send(file);
+  }
+
+  // 적용: 적용 표시(서버) → 장치가 스스로 재부팅하며 업데이트 → 다시 연결
+  function runFirmwareApply() {
+    return runDeviceTask({
+      kind: 'network', icon: '⇪', title: '시스템 업데이트',
+      stepTask: '업데이트 준비', stepRestart: '재부팅·업데이트 적용',
+      msgTask: '업데이트를 적용하도록 준비하는 중입니다…',
+      msgWait: '준비가 끝났습니다. 장치가 재부팅을 시작하기를 기다리는 중입니다…',
+      msgDown: '장치를 재부팅하며 업데이트를 적용하는 중입니다…',
+      failPrefix: '업데이트 실패', failSub: '업데이트를 끝내지 못했습니다.', doneSub: '장치가 다시 켜졌습니다.',
+      action: async () => {
+        const res = await apiFetch('/api/system/firmware/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        if (res.ok) { try { localStorage.setItem(FW_APPLIED_KEY, '1'); } catch { /* 저장을 못 해도 진행 */ } }
+        return res;
+      },
+      // 스크립트는 최대 10분까지 돌 수 있다 — 재부팅 40초 + 실행 시간을 넉넉히 기다린다
+      restart: false, rebootMs: 45000, wait: { maxSec: 720, assumeDoneSec: 60 },
+    });
+  }
+
+  $('#fwFileInput')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) uploadFirmware(file);
+  });
+  const fwDrop = $('#fwIdle');
+  fwDrop?.addEventListener('dragover', (e) => { e.preventDefault(); fwDrop.classList.add('drag-over'); });
+  fwDrop?.addEventListener('dragleave', () => fwDrop.classList.remove('drag-over'));
+  fwDrop?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    fwDrop.classList.remove('drag-over');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) uploadFirmware(file);
+  });
+  $('#fwCancelBtn')?.addEventListener('click', async () => {
+    fwMsg();
+    try {
+      const res = await apiFetch('/api/system/firmware', { method: 'DELETE' });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); fwMsg(`취소하지 못했습니다: ${errText(e.error) ?? `HTTP ${res.status}`}`); return; }
+      fwShow('idle');
+    } catch { fwMsg('서버에 연결할 수 없습니다. 다시 시도하세요.'); }
+  });
+  $('#fwApplyBtn')?.addEventListener('click', () => {
+    if (!window.confirm('장치가 재부팅되고 업데이트가 적용됩니다.\n약 1분 동안 데이터 수집과 화면 접속이 끊깁니다. 진행하는 동안 전원을 끄지 마세요.\n\n계속하시겠습니까?')) return;
+    runFirmwareApply();
+  });
 
   // ── 포트 주소 설정(관리자) ───────────────────────────────────────
   // 포트 카드의 [주소 설정] → 입력 창 → PUT /api/system/network(그 포트 하나만 보냄) → 장치 재부팅 → 다시 연결.
@@ -1871,6 +1984,7 @@
   // 네트워크 탭을 보는 동안 5초마다 — 케이블 연결 상태가 바로 보이게
   const portsTimer = setInterval(() => { if (currentTab === 'settings') loadPorts(); }, 5000);
   loadSystemInfo();
+  loadFirmware();
   loadLanguageSetting();
   loadCurrentUserRole();
   loadSystemResources();

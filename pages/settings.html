@@ -142,10 +142,6 @@
               <strong id="sysZcode">—</strong>
             </div>
             <div class="system-info-item">
-              <span>마지막 업데이트 날짜</span>
-              <strong id="sysLastUpdate">—</strong>
-            </div>
-            <div class="system-info-item">
               <span>빌드</span>
               <strong id="sysBuild">—</strong>
             </div>
@@ -423,6 +419,53 @@
                 </div>
               </section>
             </div>
+          </article>
+
+          <!-- 시스템 업데이트(관리자) — .hex 파일을 올린 뒤 적용하면 장치가 재부팅하며 업데이트한다
+               상태: 파일 선택(fwIdle) / 올리는 중(fwUploading) / 올려 둠(fwStaged) -->
+          <article class="panel maintenance-param-card" data-perm="admin" id="fwCard">
+            <div class="maintenance-card-header">
+              <div class="maintenance-icon">⇪</div>
+              <div>
+                <h2>시스템 업데이트</h2>
+                <p>업데이트 파일(.hex)을 올린 뒤 적용하면 장치가 재부팅하며 업데이트합니다.</p>
+              </div>
+            </div>
+
+            <dl class="fw-info">
+              <dt>지금 버전</dt><dd id="fwVersion">—</dd>
+              <dt>마지막 업데이트</dt><dd id="fwLast">—</dd>
+            </dl>
+            <details class="fw-log" id="fwLogBox" hidden>
+              <summary>업데이트 기록 보기</summary>
+              <pre id="fwLog"></pre>
+            </details>
+
+            <p class="fw-unsupported" id="fwUnsupported" hidden>이 장치의 이미지는 웹 업데이트를 지원하지 않습니다.</p>
+
+            <section class="xfer-box" id="fwBox">
+              <label class="xfer-drop" id="fwIdle">
+                <input type="file" id="fwFileInput" accept=".hex" />
+                <span>파일 선택 또는 드래그 &amp; 드롭</span>
+                <small>.hex</small>
+              </label>
+
+              <div id="fwUploading" hidden>
+                <div class="fw-up-row"><span id="fwUpName"></span><b id="fwUpPct">0%</b></div>
+                <div class="fr-bar"><span id="fwUpFill"></span></div>
+              </div>
+
+              <div id="fwStaged" hidden>
+                <div class="fw-staged-head"><strong>올려 둔 업데이트 파일</strong><span id="fwStagedMeta"></span></div>
+                <ul class="fw-files" id="fwFiles"></ul>
+                <div class="xfer-actions">
+                  <button class="btn ghost" type="button" id="fwCancelBtn">취소</button>
+                  <button class="btn primary" type="button" id="fwApplyBtn">적용(재부팅)</button>
+                </div>
+              </div>
+
+              <p class="form-error" id="fwMsg" hidden></p>
+            </section>
           </article>
 
           <!-- 공장 초기화 -->

@@ -98,13 +98,28 @@ function versionLabel(info) {
   // 버전 2자리 + 리비전 3자리: ver 1, rev 0 → V01R000
   return info?.ver != null ? `V${String(info.ver).padStart(2, '0')}R${String(info.rev ?? 0).padStart(3, '0')}` : '';
 }
+// 빌드 시각(UTC) → 현지 "YYYY-MM-DD HH:mm". 값이 없거나 틀리면 null
+function buildTimeLabel(info) {
+  const d = info?.buildTime ? new Date(info.buildTime) : null;
+  if (!d || isNaN(d)) return null;
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 function buildLabel(info) {
   if (!info?.buildCommit) return null;
-  const d = info.buildTime ? new Date(info.buildTime) : null;
-  if (!d || isNaN(d)) return info.buildCommit;
-  const p = (n) => String(n).padStart(2, '0');
-  return `${info.buildCommit} (${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())})`;
+  const t = buildTimeLabel(info);
+  return t ? `${info.buildCommit} (${t})` : info.buildCommit;
 }
+
+// 펌웨어 업데이트 결과(GET /api/system/firmware의 lastResult.result) → 화면 문구
+const FW_RESULT = {
+  ok:          { text: '성공', ok: true },
+  fail:        { text: '실패', ok: false },
+  rebooted:    { text: '적용 중 재부팅됨', ok: true },
+  interrupted: { text: '중단됨(전원 차단) — 일부만 적용됐을 수 있습니다', ok: false },
+  'no-script': { text: '적용 스크립트 없음', ok: false },
+};
+const fwResultText = (r) => FW_RESULT[r?.result]?.text ?? r?.result ?? '—';
 
 // 이더넷 포트 이름 — 장치 내부 이름(eth0/eth1)은 보드 배선과 어긋날 수 있어 화면에는 역할로 표시.
 // 역할은 앱 설정(/api/config network.interfaces[].role)을 따른다.
@@ -129,6 +144,16 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 // 포트 주소 오류 문구의 포트 이름(field/service) → 화면 이름
 const _portKo = (role) => (role === 'service' ? '서비스 포트' : '필드 포트');
 const API_ERRORS = [
+  // 펌웨어 업데이트(/api/system/firmware)
+  [/^Empty file$/i,                                                        '빈 파일입니다.'],
+  [/^Not a tar file/i,                                                     '업데이트 파일 형식이 아닙니다(zip·gzip 파일은 받지 않습니다).'],
+  [/^The package must be a flat tar without folders/i,                     '업데이트 파일 안에 폴더가 들어 있습니다. 폴더 없이 만든 파일만 받습니다.'],
+  [/^firmware-rst\.sh is missing in the package/i,                         '업데이트 파일에 적용 스크립트(firmware-rst.sh)가 없습니다.'],
+  [/^Package larger than (\d+) MB/i,                                       (m) => `업데이트 파일이 너무 큽니다(최대 ${m[1]} MB).`],
+  [/^Not enough storage for the package/i,                                 '장치의 저장 공간이 부족해 업데이트 파일을 받을 수 없습니다.'],
+  [/^Cannot extract the package/i,                                         '업데이트 파일을 풀지 못했습니다. 파일이 손상됐는지 확인하세요.'],
+  [/^No update package uploaded/i,                                         '올려 둔 업데이트 파일이 없습니다.'],
+  [/^This image does not support web update/i,                             '이 장치의 이미지는 웹 업데이트를 지원하지 않습니다.'],
   [/^Register limit reached for this device \(max (\d+)\)/i,              (m) => `이 장비에는 레지스터를 더 추가할 수 없습니다(장비당 최대 ${m[1]}개).`],
   [/^Device not found$/i,                                                  '장비를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 시도하세요.'],
   [/^backup has a device with more than (\d+) registers/i,                 (m) => `백업에 레지스터가 ${m[1]}개를 넘는 장비가 있어 복원할 수 없습니다(장비당 최대 ${m[1]}개).`],

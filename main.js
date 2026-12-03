@@ -420,6 +420,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   PollingState.startPolling();
   AppFooter.start();
 
+  // 시스템 업데이트를 적용한 뒤 처음 로그인하면 결과를 한 번 알려 준다(설정 화면이 적용 때 표시를 남긴다)
+  try {
+    if (localStorage.getItem('swr_fw_applied') && Session.can('admin')) {
+      localStorage.removeItem('swr_fw_applied');
+      apiFetch('/api/system/firmware').then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const last = d?.lastResult;
+        if (!last) return;
+        const b = d.build ?? {};
+        window.alert(`시스템 업데이트 결과: ${fwResultText(last)}${last.detail ? ` (${last.detail})` : ''}\n`
+          + `지금 버전: ${versionLabel(b) || b.version || '—'}${buildLabel(b) ? ` · ${buildLabel(b)}` : ''}\n\n`
+          + '자세한 기록은 시스템 설정 → 유지보수 → 시스템 업데이트에서 볼 수 있습니다.');
+      }).catch(() => {});
+    }
+  } catch { /* 저장소를 못 읽으면 건너뛴다 */ }
+
   // 하단 바의 버전(마우스를 올리면 빌드 정보)
   apiFetch("/api/system/info").then((r) => (r.ok ? r.json() : null)).then((d) => {
     const el = $("#appVersion");

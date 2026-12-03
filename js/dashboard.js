@@ -116,7 +116,7 @@
       const si = sysData.info ?? {};
       if (scSysVer)    scSysVer.textContent    = si.ver            ?? '—';
       if (scSysRev)    scSysRev.textContent    = si.rev            ?? '—';
-      if (scSysUpdate) scSysUpdate.textContent = si.lastUpdateDate ?? '—';
+      if (scSysUpdate) scSysUpdate.textContent = buildTimeLabel(si) ?? '—';   // 빌드 시각(실제 프로그램이 만들어진 때)
 
       // 네트워크 인터페이스
       const ifaces = cfgData.network?.interfaces ?? [];
