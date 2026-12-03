@@ -97,11 +97,23 @@ input:disabled {
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 40px;
-  margin-bottom: 32px;
+  padding-bottom: 18px;
+  margin-bottom: 26px;
+}
+
+/* 제목과 메뉴 사이: 오른쪽으로 옅어지는 선 */
+.brand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(77, 160, 255, 0.55), rgba(77, 160, 255, 0));
 }
 
 .brand-mark {
@@ -117,9 +129,20 @@ input:disabled {
 }
 
 .brand-text {
-  font-size: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 21px;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.brand-text small {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: #7f93ab;
 }
 
 .nav-menu {
@@ -128,7 +151,7 @@ input:disabled {
   gap: 8px;
 }
 
-/* 메뉴 맨 아래: 제품명·저작권(메뉴를 접으면 숨긴다) */
+/* 메뉴 맨 아래: 저작권(메뉴를 접으면 숨긴다) */
 .sidebar-footer {
   margin-top: auto;
   padding: 14px 6px 0;
@@ -139,12 +162,6 @@ input:disabled {
   font-size: 11px;
   line-height: 1.45;
   color: var(--muted-2);
-}
-
-.sidebar-footer strong {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
 }
 
 .nav-item {
