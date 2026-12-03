@@ -60,7 +60,9 @@
 }
 
 .dashboard-grid .panel-header {
-  margin-bottom: 10px;
+  height: 24px;
+  padding-bottom: 0;
+  margin-bottom: 8px;
 }
 
 .dashboard-grid .panel-header h2 {
@@ -259,18 +261,32 @@
   overflow-x: auto;
 }
 
-/* Trend panel */
+/* Trend panel — 제목 줄 아래에 [채널 표시(왼쪽 세로) | 그래프] */
 .trend-panel {
   flex: 3 1 0;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);   /* 제목 / 기록 정보 / 그래프 */
   overflow: hidden;
 }
 
-/* 정보 텍스트를 "트렌드 기록" 타이틀과 같은 줄(.panel-header)에 넣어 차트
-   영역 높이에 전혀 영향을 주지 않게 한다 — 폭이 좁은 사이드 위젯이라 한 줄로
-   넣고 넘치면 말줄임표로 처리. */
+.trend-panel .panel-header {
+  grid-column: 1 / -1;
+}
+
+/* 채널 표시와 그래프를 함께 감싸는 틀(두 칸 위에 겹쳐 그린다) */
+.trend-panel::before {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 2 / 4;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+  pointer-events: none;
+}
+
+/* 제목 줄: 제목은 왼쪽, REC 표시는 오른쪽 */
 .trend-panel .panel-header {
   justify-content: flex-start;
   gap: 10px;
@@ -280,15 +296,25 @@
   flex-shrink: 0;
 }
 
+/* 기록 정보(시작 시각 | 기록 시간 | 크기): 틀 안, 그래프 위 오른쪽 */
 .trend-info {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
   min-width: 0;
+  max-width: calc(100% - 30px);
+  margin: 12px 30px 0 0;         /* 오른쪽 끝을 그래프 영역 오른쪽 선에 맞춘다(틀 여백 16 + 캔버스 여백 14) */
   font-size: 11px;
   font-weight: 600;
-  color: #c9d6e5;
+  color: #9badc5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 정보 줄과 그래프 영역 사이를 좁힌다: 캔버스 안쪽 위 여백(14px)의 일부를 정보 줄과 겹친다 */
+.trend-info:not([hidden]) + .trend-chart-wrap {
+  margin-top: -8px;
 }
 
 .trend-info[hidden] {
@@ -299,9 +325,6 @@
   flex: 1;
   min-height: 60px;
   position: relative;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.018);
 }
 
 .trend-chart-wrap canvas {
@@ -342,9 +365,7 @@
   color: #ff5c5c;
   letter-spacing: 0.4px;
   flex-shrink: 0;
-  /* 그래프 바운딩 박스 우측 끝(캔버스 pad.right=14px)과 맞춤 —
-     .panel-header가 이미 우측에 2px 여백을 갖고 있어 차액만 보정 */
-  margin-right: 12px;
+  margin-left: auto;   /* 제목 줄 오른쪽 끝 */
 }
 
 /* display:inline-flex가 UA 기본 [hidden]{display:none}과 동일 우선순위라 나중에
@@ -368,21 +389,41 @@
   50%      { opacity: 0.35; }
 }
 
+/* 채널 표시: 그래프 왼쪽에 세로 한 줄. 16개가 다 들어가도록 높이가 모자라면 줄 간격이 줄어든다 */
 .trend-legend {
+  grid-column: 1;
+  grid-row: 3;                   /* 그래프와 같은 줄 — 위쪽을 그래프 영역 위 선에 맞춘다 */
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  padding: 8px 2px 0;
-  max-height: 62px;
-  overflow-y: auto;
-  flex-shrink: 0;
+  flex-direction: column;
+  min-height: 0;
+  margin: -8px 0 12px 16px;      /* 틀 안쪽 여백(위는 그래프 칸과 같은 값) */
+  padding: 11px 14px 31px 0;     /* 캔버스 안쪽 여백(위 14, 아래 34)에 맞춤 */
+  overflow: hidden;
+}
+
+.trend-legend:empty {
+  display: none;
+}
+
+.trend-chart-wrap {
+  grid-column: 2;
+  grid-row: 3;
+  margin: 16px 16px 12px 0;      /* 틀 안쪽 여백 */
+}
+
+/* 채널 표시가 없을 때(기록 없음)는 그래프 칸이 틀 전체를 쓴다 */
+.trend-panel:has(.trend-legend:empty) .trend-chart-wrap {
+  margin-left: 16px;
 }
 
 .trend-legend-item {
+  flex: 0 1 18px;
+  min-height: 0;
   display: flex;
   align-items: center;
   gap: 5px;
   font-size: 11px;
+  line-height: 1;
   color: #9badc5;
   white-space: nowrap;
 }
