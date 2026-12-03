@@ -37,7 +37,7 @@
   // 'overlap' = 모두 한 줄에 겹쳐, 'spread' = 보이는 채널마다 칸을 따로(그만큼 그래프 폭 줄어듦)
   const NEEDLE_KEY = 'swr.trendNeedleMode';
   const NEEDLE_OVERLAP_PX = 18;
-  const NEEDLE_LANE_PX = 12;
+  const NEEDLE_LANE_PX = 14;   // 펼침 모드 한 칸 폭 — 바늘 아래 채널 번호 두 자리가 들어갈 만큼
   let _needleMode = (() => { try { return localStorage.getItem(NEEDLE_KEY) === 'spread' ? 'spread' : 'overlap'; } catch (_) { return 'overlap'; } })();
 
   // ── DOM ─────────────────────────────────────────────────────
@@ -1126,6 +1126,12 @@
     },
   };
 
+  // 값 창(툴팁) 정렬용: 지금 보이는 줄들의 가장 긴 태그·값 글자 수
+  let _tipTagW = 0, _tipValW = 0;
+  function tipValue(item) {
+    return item.parsed.y.toFixed(_file?.channels[item.dataset._chIdx]?.dotpos ?? 0);
+  }
+
   const needlePlugin = {
     id: 'needle',
     afterDatasetsDraw(chart) {
@@ -1195,6 +1201,16 @@
         ctx.lineTo(x0 + w, y + h / 2);
         ctx.closePath();
         ctx.fill();
+        // 채널 번호(펼침 모드): 바늘 바로 아래 두 자리. 바닥에 닿아 자리가 없으면 위에.
+        if (axisA > 0.01) {
+          const below = y + h / 2 + 2 + 9 <= bottom;
+          ctx.globalAlpha  = axisA;
+          ctx.font         = `${sel ? '700 ' : ''}9px system-ui, sans-serif`;
+          ctx.textAlign    = 'center';
+          ctx.textBaseline = below ? 'top' : 'bottom';
+          ctx.fillText(String(i + 1).padStart(2, '0'), x0 + w / 2, below ? y + h / 2 + 2 : y - h / 2 - 2);
+          ctx.globalAlpha  = 1;
+        }
       }
       ctx.restore();
     },
@@ -1314,6 +1330,8 @@
             borderColor: 'rgba(77,160,255,0.25)', borderWidth: 1,
             titleColor: '#8fa0b7', bodyColor: '#eaf2ff',
             padding: 10, cornerRadius: 8,
+            // 값 줄은 고정폭 글꼴 — 태그는 왼쪽, 값은 오른쪽으로 칸을 맞춘다(폭은 beforeBody에서 계산)
+            bodyFont: { family: 'ui-monospace, Consolas, Menlo, monospace', size: 12 },
             callbacks: {
               title: (items) => {
                 const ts = items[0]?.parsed?.x;
@@ -1321,12 +1339,14 @@
                 const d = new Date(ts), p = (n) => String(n).padStart(2, '0');
                 return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
               },
+              beforeBody: (items) => {
+                _tipTagW = Math.max(0, ...items.map((it) => it.dataset.label.length));
+                _tipValW = Math.max(0, ...items.map((it) => tipValue(it).length));
+                return [];
+              },
               label: (item) => {
-                const idx = item.dataset._chIdx;
-                const ch  = _file?.channels[idx];
-                const val = item.parsed.y.toFixed(ch?.dotpos ?? 0);
-                const unit = ch?.unit ? ` ${ch.unit}` : '';
-                return ` ${item.dataset.label}  ${val}${unit}`;
+                const unit = _file?.channels[item.dataset._chIdx]?.unit;
+                return ` ${item.dataset.label.padEnd(_tipTagW)}  ${tipValue(item).padStart(_tipValW)}${unit ? ` ${unit}` : ''}`;
               },
               labelColor: (item) => ({
                 borderColor:     item.dataset.borderColor,
