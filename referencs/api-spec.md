@@ -312,7 +312,7 @@
 |---|---|
 | `name` | 비어 있으면 안 됨 |
 | `connType` | `"serial"` 또는 `"tcp"` |
-| `protocol` | 연결 방식과 맞아야 함: `serial` → `modbus_rtu`·`modbus_ascii`·`pclink`, `tcp` → `modbus_tcp`·`pclink_sum` |
+| `protocol` | 연결 방식과 맞아야 함: `serial` → `modbus_rtu`·`modbus_ascii`·`pclink`·`pclink_sum`, `tcp` → `modbus_tcp`·`pclink_sum` (2026-12-04: serial에 `pclink_sum` 추가) |
 | `ipAddress`·`tcpPort` | `tcp`일 때만 검사. IPv4 주소, 포트 1–65535 |
 | `slaveId` | Modbus RTU·ASCII 1–247, Modbus TCP 0–255, PCLink 0–99 |
 | `timeoutMs` | 100–60000 |
@@ -867,7 +867,7 @@
     "stopBits": 1
   },
   "system": {
-    "hostname": "smartroute",
+    "hostname": "swr100",
     "ntpServer": "pool.ntp.org"
   },
   "modbusServer": {
@@ -956,7 +956,7 @@
 **Request Body** (변경할 필드만 포함)
 ```json
 {
-  "hostname": "smartroute",
+  "hostname": "swr100",
   "ntpServer": "pool.ntp.org"
 }
 ```
@@ -2054,8 +2054,8 @@ HMI(프로젝트·화면·태그)만 파일로 저장하고 불러옵니다. 시
 {
   "format": "swr.hmi",
   "schemaVersion": 1,
-  "fileInfo": { "product": "SmartRoute", "createdAt": "2026-11-20T14:00:00", "createdBy": "admin",
-                "hostname": "smartroute", "version": "1", "revision": "0" },
+  "fileInfo": { "product": "SWR100", "createdAt": "2026-11-20T14:00:00", "createdBy": "admin",
+                "hostname": "swr100", "version": "1", "revision": "0" },
   "hmi": {
     "project": { "name": "...", "startScreen": "main", "revision": 7, "pollMs": 1000 },
     "screens": [ { "id": "main", "title": "...", "revision": 3, "updatedAt": "...", "updatedBy": "...", "content": { "format": "whmi.screen" } } ],
@@ -2087,7 +2087,7 @@ HMI(프로젝트·화면·태그)만 파일로 저장하고 불러옵니다. 시
 **응답** 200
 ```json
 {
-  "fileInfo": { "product": "SmartRoute", "createdAt": "...", "createdBy": "admin", "hostname": "smartroute", "version": "1", "revision": "0" },
+  "fileInfo": { "product": "SWR100", "createdAt": "...", "createdBy": "admin", "hostname": "swr100", "version": "1", "revision": "0" },
   "project": { "name": "냉동 설비 통합 모니터링", "startScreen": "main", "pollMs": 1000 },
   "screens": 3,
   "tags": { "total": 28, "linked": 22, "missing": [ { "id": "TEMI2KMF_NPV", "unifiedAddress": 32 } ],
@@ -2164,9 +2164,9 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 {
   "restoreId": "uuid-string",
   "backupInfo": {
-    "product": "SmartRoute",
+    "product": "SWR100",
     "createdAt": "2026-10-13T12:00:00",
-    "hostname": "smartroute",
+    "hostname": "swr100",
     "version": "1",
     "revision": "0",
     "zcode": "0",

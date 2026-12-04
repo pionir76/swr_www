@@ -26,6 +26,24 @@
 
 ---
 
+## 2026-12-04 — RS-485에서 PC-Link SUM 사용 가능
+
+- 장비 `connType: "serial"`에 `protocol: "pclink_sum"`을 쓸 수 있습니다. 전에는 400(`protocol pclink_sum cannot be used with connType serial`)이었습니다.
+- 허용 조합: `serial` → `modbus_rtu`·`modbus_ascii`·`pclink`·`pclink_sum` / `tcp` → `modbus_tcp`·`pclink_sum`. TCP에서 `pclink`(SUM 없음)는 지금처럼 400입니다.
+- 화면의 선택 목록(`js/devices.js`의 `PROTOCOLS`)은 이미 이 조합이라 바꿀 것이 없습니다.
+- RS-485 PC-Link(SUM 있음·없음)는 TCP SUM과 같은 삼원테크 형식(`STX 국번 RSD,개수,주소 … CR LF`)으로 다시 만들었습니다. 오류 문구는 `PCLink: …` / `PCLink SUM: …`(예: `timeout waiting for reply`, `device returned NG to RSD (error code 04)`)입니다.
+- 국번 범위(0–99)와 그 밖의 API는 그대로입니다.
+
+---
+
+## 2026-12-03 (2차) — 제품명 SWR100, 기본 호스트 이름 swr100
+
+- 백업 파일(`manifest.json`)과 HMI 내보내기(`fileInfo`)의 `product`가 `"SmartRoute"`에서 `"SWR100"`으로 바뀌었습니다. 복원과 HMI 불러오기는 `product`를 검사하지 않으므로 예전 파일도 그대로 쓸 수 있습니다.
+- 설정의 기본 호스트 이름(`system.hostname`)이 `"smartroute"`에서 `"swr100"`으로 바뀌었습니다. 새 설치·공장 초기화·설정 초기화 때 적용되고, 이미 값이 저장된 장치는 그대로입니다. 예전 백업을 복원하면 미리보기에 호스트 이름이 다르다는 경고가 나올 수 있습니다(지금도 있는 동작).
+- 장치 OS의 호스트 이름(프롬프트, 이름 해석)은 이미지가 정하며 아직 `smartroute`입니다.
+
+---
+
 ## 2026-12-03 — 펌웨어 업데이트 (hex)
 
 안내문 `docs/backend-firmware-update-notice.md`. TM2KMF-STD와 같은 hex 방식입니다(사용자 결정).
