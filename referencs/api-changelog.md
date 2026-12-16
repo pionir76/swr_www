@@ -26,6 +26,21 @@
 
 ---
 
+## 2026-12-16 — 장비 10대, 레지스터 시스템 전체 500개
+
+사용자 결정으로 2026-12-01(4차)의 장비 20대와 2026-12-02(8차)의 장비당 레지스터 100개를 바꿨습니다. 안내서: `docs/backend-system-limits-notice.md`
+
+- **장비 20 → 10대:** `POST /api/devices` 409 `Device limit reached (max 10)`(형식 그대로).
+- **레지스터: 장비당 100개 → 시스템 전체 500개.** 장비당 제한은 없어졌습니다.
+  - 추가: 409 `Register limit reached (max 500)`. 예전 문구 `Register limit reached for this device (max N)`은 더 나오지 않습니다.
+  - 복원: 400 `backup has N registers; this device takes at most 500`. 예전 문구 `backup has a device with more than N registers ...`는 더 나오지 않습니다.
+  - 장비 복원: 400 `backup has N devices; this device takes at most 10`(형식 그대로).
+- **`GET /api/devices/{deviceId}/registers` 응답에 필드 추가:** `totalRegisters`(모든 장비 합계), `maxRegisters`(500). 기존 `registers`는 그대로입니다.
+- 한도 전에 더 많이 만든 기기는 그대로 두고 추가만 막습니다. 예전 한도로 만든 백업도 새 한도를 넘으면 복원이 거부됩니다.
+- 기기(192.168.0.150) 반영: 2026-12-16 13:21.
+
+---
+
 ## 2026-12-04 — RS-485에서 PC-Link SUM 사용 가능
 
 - 장비 `connType: "serial"`에 `protocol: "pclink_sum"`을 쓸 수 있습니다. 전에는 400(`protocol pclink_sum cannot be used with connType serial`)이었습니다.

@@ -279,7 +279,7 @@
 ---
 
 ### POST /api/devices
-권한: `ManagerOrAbove` | 폴링 중 409 | 장비가 이미 20대면 409 `{ "error": "Device limit reached (max 20)" }` (2026-12-01)
+권한: `ManagerOrAbove` | 폴링 중 409 | 장비가 이미 10대면 409 `{ "error": "Device limit reached (max 10)" }` (2026-12-01, 2026-12-16 20대에서 변경)
 
 **Request Body**
 ```json
@@ -393,19 +393,22 @@
       "byteOrder": "default",
       "unifiedAddress": 1001
     }
-  ]
+  ],
+  "totalRegisters": 139,
+  "maxRegisters": 500
 }
 ```
 
 > `type`: `"coil"` | `"discrete_input"` | `"input_register"` | `"holding_register"`  
-> `byteOrder`: `"default"` | `"big"` | `"little"`
+> `byteOrder`: `"default"` | `"big"` | `"little"`  
+> `totalRegisters`: 모든 장비의 레지스터 수 합계. `maxRegisters`: 시스템 전체 한도(500). 이 장비 개수는 `registers` 길이입니다(2026-12-16).
 
 ---
 
 ### POST /api/devices/{deviceId}/registers
-권한: `ManagerOrAbove` | 폴링 중 409 | 장비의 레지스터가 이미 100개면 409 `{ "error": "Register limit reached for this device (max 100)" }` | 없는 장비면 404 `{ "error": "Device not found" }` (2026-12-02)
+권한: `ManagerOrAbove` | 폴링 중 409 | 모든 장비의 레지스터가 합쳐서 이미 500개면 409 `{ "error": "Register limit reached (max 500)" }` | 없는 장비면 404 `{ "error": "Device not found" }` (2026-12-16)
 
-> 장비당 최대 100개입니다(여러 워드짜리 레지스터도 1개로 셈, 2026-12-02 50개에서 변경). 이 제한 전에 100개를 넘게 만든 장비는 그대로 두고 추가만 막습니다. 지워서 100개 미만이 되면 다시 추가할 수 있습니다. 화면에서 100개일 때 추가 버튼을 막아 두면 이 409는 안전망으로만 쓰입니다.
+> 레지스터는 장비 구분 없이 시스템 전체 최대 500개입니다(여러 워드짜리 레지스터도 1개로 셈). 장비당 제한은 없습니다(2026-12-16, 장비당 100개에서 변경). 한도 전에 500개를 넘게 만든 기기는 그대로 두고 추가만 막습니다. 지워서 500개 미만이 되면 다시 추가할 수 있습니다. 화면에서 `totalRegisters >= maxRegisters`일 때 추가 버튼을 막아 두면 이 409는 안전망으로만 쓰입니다.
 
 **Request Body**
 ```json
@@ -2210,8 +2213,8 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 > `hmi` 기본값 `true`. HMI 복원은 병합이 아닌 **전체 교체** (기존 프로젝트·화면·태그 삭제 후 백업 내용으로 대체). 현재 장치에 해당 `unifiedAddress` 레지스터가 없는 태그는 건너뜁니다.  
 > `devices: true` + `hmi: false`이면 HMI 프로젝트·화면은 그대로 두고, **기존 HMI 태그는 `unifiedAddress`로 새로 만들어진 레지스터에 다시 연결**합니다. 백업에 없는 레지스터를 가리키던 태그는 삭제되며, 삭제된 태그 id는 시스템 로그(warning)에 기록됩니다.  
 > **`devices`와 `registers`는 같은 값이어야 합니다**(2026-12-01). 장비를 복원하면 그 장비의 레지스터도 함께 바뀌기 때문입니다. 다르면 **400** `"devices and registers must be restored together"`이고 아무것도 바꾸지 않습니다. 백업에 레지스터가 없으면(미리보기 `registers.available: false`) `registers` 값은 보지 않습니다. 화면에서는 두 항목을 하나("장비·레지스터")로 묶어 주세요.  
-> 장비가 20대를 넘는 백업으로 장비를 복원하면 **400** `backup has N devices; this device takes at most 20`이고 아무것도 바꾸지 않습니다(2026-12-01).  
-> 레지스터가 100개를 넘는 장비가 하나라도 있는 백업으로 장비를 복원하면 **400** `backup has a device with more than 100 registers; this device takes at most 100 per device`이고 아무것도 바꾸지 않습니다(2026-12-02).  
+> 장비가 10대를 넘는 백업으로 장비를 복원하면 **400** `backup has N devices; this device takes at most 10`이고 아무것도 바꾸지 않습니다(2026-12-01, 2026-12-16 20대에서 변경).  
+> 레지스터가 모두 합쳐 500개를 넘는 백업으로 장비를 복원하면 **400** `backup has N registers; this device takes at most 500`이고 아무것도 바꾸지 않습니다(2026-12-16, 장비당 100개 검사를 대체).  
 > 고른 항목의 파일이 백업에 없거나 읽을 수 없으면 **400**이고 아무것도 바꾸지 않습니다. `restoreId`가 없거나 만료돼도 400입니다.  
 > `config`의 각 부분(system·serial·modbus_server·login_security·trend)은 설정 API와 같은 검사를 거칩니다. `trend`는 2026-12-01 이후 백업에만 있고, 없으면 지금 트렌드 설정을 유지합니다. 통과하지 못한 부분은 지금 값을 유지하고 시스템 로그(warning)에 남깁니다.  
 > 설정 파일 저장에 실패하면 500 `{ "error", "restartRequired" }`입니다(그 앞의 DB 복원은 이미 적용됨).  
