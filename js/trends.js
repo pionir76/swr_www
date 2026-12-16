@@ -180,7 +180,7 @@
 
   // 시스템 전체 저장공간 사용량(트렌드 파일이 저장되는 파티션과 동일한 루트 파티션) —
   // 설정 페이지의 디스크 도넛과 같은 /api/system/resources를 재사용한다. 개별 파일의
-  // 4GB 회전 한도(fileSizeLimit)와는 무관한, 기기 전체 저장공간 기준 지표다.
+  // 1GB 회전 한도(fileSizeLimit)와는 무관한, 기기 전체 저장공간 기준 지표다.
   async function loadDiskUsage() {
     try {
       const res = await apiFetch('/api/system/resources');

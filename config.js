@@ -156,8 +156,10 @@ const API_ERRORS = [
   [/^This image does not support web update/i,                             '이 장치의 이미지는 웹 업데이트를 지원하지 않습니다.'],
   [/^Register limit reached \(max (\d+)\)/i,                              (m) => `레지스터는 전체 최대 ${m[1]}개까지 등록할 수 있습니다.`],
   [/^Device not found$/i,                                                  '장비를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 시도하세요.'],
-  [/^backup has (\d+) devices; this device takes at most (\d+)/i,         (m) => `백업의 장비가 ${m[1]}대라 복원할 수 없습니다(최대 ${m[2]}대).`],
-  [/^backup has (\d+) registers; this device takes at most (\d+)/i,       (m) => `백업의 레지스터가 ${m[1]}개라 복원할 수 없습니다(최대 ${m[2]}개).`],
+  [/^backup has \d+ devices; this device takes at most/i,                  '허용 장비 수량 초과'],
+  [/^backup has \d+ registers; this device takes at most/i,                '허용 레지스터 수량 초과'],
+  [/^backup has \d+ HMI screens; this device takes at most/i,              '허용 화면 수량 초과'],
+  [/^backup has \d+ HMI tags; this device takes at most/i,                 '허용 태그 수량 초과'],
   [/^sessionTimeoutMinutes must be/i,                                      '세션 타임아웃은 0(적용 안 함)~1440분 사이여야 합니다.'],
   // 포트 주소 설정(PUT /api/system/network) — 화면이 먼저 막지만 서버가 거절했을 때도 한글로
   [/^Invalid IP address for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 IP 주소 형식이 올바르지 않습니다.`],
