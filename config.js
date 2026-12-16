@@ -154,9 +154,10 @@ const API_ERRORS = [
   [/^Cannot extract the package/i,                                         '업데이트 파일을 풀지 못했습니다. 파일이 손상됐는지 확인하세요.'],
   [/^No update package uploaded/i,                                         '올려 둔 업데이트 파일이 없습니다.'],
   [/^This image does not support web update/i,                             '이 장치의 이미지는 웹 업데이트를 지원하지 않습니다.'],
-  [/^Register limit reached for this device \(max (\d+)\)/i,              (m) => `이 장비에는 레지스터를 더 추가할 수 없습니다(장비당 최대 ${m[1]}개).`],
+  [/^Register limit reached \(max (\d+)\)/i,                              (m) => `레지스터는 전체 최대 ${m[1]}개까지 등록할 수 있습니다.`],
   [/^Device not found$/i,                                                  '장비를 찾을 수 없습니다. 목록을 새로 고친 뒤 다시 시도하세요.'],
-  [/^backup has a device with more than (\d+) registers/i,                 (m) => `백업에 레지스터가 ${m[1]}개를 넘는 장비가 있어 복원할 수 없습니다(장비당 최대 ${m[1]}개).`],
+  [/^backup has (\d+) devices; this device takes at most (\d+)/i,         (m) => `백업의 장비가 ${m[1]}대라 복원할 수 없습니다(최대 ${m[2]}대).`],
+  [/^backup has (\d+) registers; this device takes at most (\d+)/i,       (m) => `백업의 레지스터가 ${m[1]}개라 복원할 수 없습니다(최대 ${m[2]}개).`],
   [/^sessionTimeoutMinutes must be/i,                                      '세션 타임아웃은 0(적용 안 함)~1440분 사이여야 합니다.'],
   // 포트 주소 설정(PUT /api/system/network) — 화면이 먼저 막지만 서버가 거절했을 때도 한글로
   [/^Invalid IP address for the (\w+) port/i,                              (m) => `${_portKo(m[1])}의 IP 주소 형식이 올바르지 않습니다.`],

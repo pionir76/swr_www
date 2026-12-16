@@ -10,7 +10,6 @@
   const deviceSelect = $("#deviceSelect");
   const tableBody    = $("#registerTableBody");
   const summary      = $("#registerSummary");
-  const REGISTER_MAX = 100;   // 장비당 레지스터 최대 개수(서버 제한과 같은 값)
 
   // Detail panel
   const rfTagName   = $('#rfTagName');
@@ -445,16 +444,18 @@
 
 
       renderRegisterRows(registers);
-      // 장비당 레지스터는 최대 100개(서버 제한) — 개수를 "n / 100"으로 보여 주고, 다 차면 추가를 막는다
-      const full = registers.length >= REGISTER_MAX;
+      // 레지스터는 장비 구분 없이 전체 한도(서버가 합계와 한도를 함께 준다) — 다 차면 추가를 막는다
+      const total = data.totalRegisters, max = data.maxRegisters;
+      const hasLimit = Number.isFinite(total) && Number.isFinite(max);
+      const full = hasLimit && total >= max;
       if (summary) {
-        summary.textContent = `${registers.length} / ${REGISTER_MAX}개`;
+        summary.textContent = hasLimit ? `${registers.length}개 · 전체 ${total} / ${max}` : `${registers.length}개`;
         summary.classList.toggle('full', full);
       }
       const addBtn = $('#addRegisterBtn');
       if (addBtn) {
         addBtn.disabled = full;
-        addBtn.title = full ? `이 장비에는 레지스터를 더 추가할 수 없습니다(장비당 최대 ${REGISTER_MAX}개).` : '';
+        addBtn.title = full ? `레지스터는 전체 최대 ${max}개까지 등록할 수 있습니다.` : '';
       }
     } catch (err) {
       tableBody.innerHTML =
