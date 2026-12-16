@@ -26,6 +26,33 @@
 
 ---
 
+## 2026-12-16 (3차) — HMI 화면 최대 10개, 복원 때 화면·태그 수 검사
+
+사용자 결정: HMI 태그 최대 1,000개(지금과 같음), 화면 최대 **50 → 10개**.
+
+- 화면 한도는 이제 고정값 10입니다. `config.json`의 `hmi.maxScreens`는 읽지 않고, 다음 설정 저장 때 파일에서 빠집니다.
+- `POST /api/hmi/screens`: 이미 10개면 409 `{ "error": "too many screens", "maxScreens": 10 }`(형식 그대로).
+- `POST /api/hmi/import/validate`·`apply`: 화면이 10개를 넘으면 409 `{ "error": "too many screens: 11 (maxScreens 10)", "maxScreens": 10 }`(형식 그대로).
+- **신규** `POST /api/maintenance/restore/apply`에서 HMI를 복원할 때:
+  - 화면 10개 초과: 400 `backup has N HMI screens; this device takes at most 10`
+  - 태그 1,000개 초과: 400 `backup has N HMI tags; this device takes at most 1000`
+  - 둘 다 아무것도 바꾸지 않습니다. 예전에는 개수를 보지 않았습니다.
+- 이미 화면이 10개를 넘은 장치는 그대로 두고 새로 만들기만 막습니다.
+- 화면 하나 최대 256KB × 10개라 HMI 내보내기 파일은 최대 약 2.5MB입니다.
+
+---
+
+## 2026-12-16 (2차) — 트렌드 파일 1GB, 한도에서 새 파일로 이어 기록
+
+사용자 결정. **화면 수정은 필요 없습니다**(지금 화면은 `fileSizeLimit`를 쓰지 않음).
+
+- 파일당 한도 4GiB → **1GiB**. `GET /api/tfile/status`의 `fileSizeLimit`이 `1073741824`가 됩니다.
+- 한도에 닿으면 녹화가 멈추지 않고 새 `.tnd` 파일로 이어 기록합니다(예전에는 멈춤). `filename`이 새 파일 이름으로 바뀌고 `fileSize`·`recordCount`·`elapsedSec`은 새 파일 기준으로 다시 시작합니다(재시작 뒤 이어 기록할 때와 같음).
+- 시스템 로그 INFO `Trend file <이전> reached 1073741824 bytes; recording continues in <새 파일>`.
+- 1초 주기 16채널이면 약 376일에 한 번 넘어갑니다.
+
+---
+
 ## 2026-12-16 — 장비 10대, 레지스터 시스템 전체 500개
 
 사용자 결정으로 2026-12-01(4차)의 장비 20대와 2026-12-02(8차)의 장비당 레지스터 100개를 바꿨습니다. 안내서: `docs/backend-system-limits-notice.md`

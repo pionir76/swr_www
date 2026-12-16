@@ -1436,7 +1436,9 @@ NTP 활성 여부와 무관하게 적용됩니다.
 
 > **녹화 유지(2026-12-01):** 녹화 중에 장치가 재시작(전원·재부팅·`/api/system/restart`)하면 다시 켜질 때 **새 파일로 녹화를 이어 갑니다**(시스템 로그 `Trend recording resumed after restart: <파일>`). `POST /api/tfile/stop`으로 멈춘 경우와 아래처럼 스스로 멈춘 경우에는 이어 가지 않습니다.
 >
-> **저장 공간(2026-12-01):** 녹화 중 1분마다 남은 공간을 봅니다. 10% 미만이면 **가장 오래된 `.tnd` 파일부터 지웁니다**(녹화 중인 파일 제외, 시스템 로그 WARN `Trend file deleted to free storage: <파일> (<크기> bytes)`). 지울 파일이 없는데 5% 미만이면 녹화를 멈춥니다(ERROR `TrendFileRecorder: storage is full, recording stopped.`). 파일이 4GB를 넘거나 쓰기 오류가 나도 멈춥니다. 이렇게 멈추면 `GET /api/tfile/status`의 `recording`이 `false`가 됩니다.
+> **저장 공간(2026-12-01):** 녹화 중 1분마다 남은 공간을 봅니다. 10% 미만이면 **가장 오래된 `.tnd` 파일부터 지웁니다**(녹화 중인 파일 제외, 시스템 로그 WARN `Trend file deleted to free storage: <파일> (<크기> bytes)`). 지울 파일이 없는데 5% 미만이면 녹화를 멈춥니다(ERROR `TrendFileRecorder: storage is full, recording stopped.`). 쓰기 오류가 나도 멈춥니다. 이렇게 멈추면 `GET /api/tfile/status`의 `recording`이 `false`가 됩니다.
+>
+> **파일 크기 한도(2026-12-16):** 파일 하나가 1GiB(`fileSizeLimit` 1073741824)에 닿으면 **그 파일을 닫고 새 파일로 이어 기록합니다**(녹화는 멈추지 않고, 빠지는 값 없음). 시스템 로그 INFO `Trend file <이전 파일> reached 1073741824 bytes; recording continues in <새 파일>`. 새 파일을 만들 수 없으면 녹화를 멈춥니다(ERROR `TrendFileRecorder: <파일> is full and no new file could be started, recording stopped: <이유>`). 예전(4GB)에는 한도에서 녹화가 멈췄습니다.
 
 ---
 
@@ -1462,7 +1464,7 @@ NTP 활성 여부와 무관하게 적용됩니다.
   "filename": "261013_210000.tnd",
   "elapsedSec": 3600,
   "fileSize": 10485760,
-  "fileSizeLimit": 4294967296,
+  "fileSizeLimit": 1073741824,
   "recordCount": 360,
   "freq": 10
 }
@@ -1941,7 +1943,7 @@ Content-Type: `application/octet-stream`
 - `title`: 최대 64자
 - `content`: JSON 객체, `content.format == "whmi.screen"` 필수 (그 외 구조는 검사 안 함)
 - `content` 크기: 직렬화 기준 최대 256KB (262144 bytes), 초과 시 413
-- 화면 개수: 최대 `config.json`의 `hmi.maxScreens` (기본 50)
+- 화면 개수: 최대 10개 (고정, 2026-12-16; 예전에는 `config.json`의 `hmi.maxScreens` 기본 50). 이미 10개를 넘은 장치는 그대로 두고 새로 만들기만 막습니다.
 - `updatedAt`: ISO-8601 로컬 시각, 타임존 없음 (`2026-10-15T11:20:00`)
 - `updatedBy`: 요청한 사용자 이름 (서버가 채움)
 - `content`는 재직렬화 저장: 배열 순서·숫자 값은 그대로 보존, 객체 키 순서·공백은 바뀔 수 있음
@@ -2018,7 +2020,7 @@ Content-Type: `application/octet-stream`
 ```
 **에러** 400: id 형식 / title 길이 / content 오류  
 **에러** 409: id 중복 `{ "error": "Screen already exists: boiler" }`  
-**에러** 409: 개수 초과 `{ "error": "too many screens", "maxScreens": 50 }`  
+**에러** 409: 개수 초과 `{ "error": "too many screens", "maxScreens": 10 }`  
 **에러** 413: content 크기 초과
 
 ### PUT /api/hmi/screens/{id}
@@ -2112,7 +2114,7 @@ HMI(프로젝트·화면·태그)만 파일로 저장하고 불러옵니다. 시
 |---|---|
 | 400 | JSON 객체가 아님 / `format`이 `swr.hmi`가 아님 / `schemaVersion` > 1 / HMI 파일이 아님 / `project`·`screens`·`tags` 형식 오류 / 화면·태그 id 규칙(영문·숫자·`_`·`-` 1–64자) 위반 또는 중복 / 화면 `title` 64자 초과 / 화면 `content.format`이 `whmi.screen`이 아님 / 태그 `access`가 `r`·`rw`가 아님 / `pollMs`가 정수 500–10000이 아님 / 계산 태그의 `valueType`·`expr` 오류(`"tag 'X': ... (at 'args[0]')"`) / 숫자 계산 태그의 `decimals`가 정수 0–6이 아님 / 설정 태그의 정의 오류(`valueType`, `initial`, `minValue`·`maxValue`, `decimals`) / 계산 태그 순환 참조·깊이 초과(**파일 전체 거부**) / 태그 1,000개 초과 |
 | 413 | 화면 하나의 `content`가 256KB 초과 |
-| 409 | 화면 수 > `hmi.maxScreens` (`{ "error": "too many screens: 51 (maxScreens 50)", "maxScreens": 50 }`) |
+| 409 | 화면 수 > 10 (`{ "error": "too many screens: 11 (maxScreens 10)", "maxScreens": 10 }`, 2026-12-16 50에서 변경) |
 
 에러 메시지에 화면·태그 id가 들어갑니다. 예: `{ "error": "screen 'main': 'content.format' must be \"whmi.screen\"" }`
 
@@ -2148,7 +2150,7 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 **Response**: 설정 백업 ZIP 파일 (binary)
 
 > 포함 내용: 장비, 레지스터, 사용자, 시스템 설정 (config.json), HMI 프로젝트·화면·태그 (hmi.json)  
-> 2026-12-01부터 `devices.json`에 장비 `polling.pollMode`, `config.json`에 트렌드 설정(`trend`: `sampleIntervalSec`, `channels`)이 들어갑니다. 트렌드 채널은 `unifiedAddress`(`regId`)로 레지스터를 가리키므로 장비 복원 뒤에도 맞습니다. `language`·`hmi.maxScreens`와 녹화 중 여부는 넣지 않습니다.  
+> 2026-12-01부터 `devices.json`에 장비 `polling.pollMode`, `config.json`에 트렌드 설정(`trend`: `sampleIntervalSec`, `channels`)이 들어갑니다. 트렌드 채널은 `unifiedAddress`(`regId`)로 레지스터를 가리키므로 장비 복원 뒤에도 맞습니다. `language`와 녹화 중 여부는 넣지 않습니다(`hmi.maxScreens`는 2026-12-16에 설정에서 없어짐).  
 > 사용자의 `passwordHash`는 2026-12-01부터 솔트를 넣은 해시(`pbkdf2-sha256$…`)입니다. 사용자가 로그인할 때 예전 형식에서 바뀝니다. 두 형식 모두 복원할 수 있습니다.  
 > 이더넷 포트 주소는 OS 이미지가 고정하므로 백업에 넣지 않습니다(2026-11-13부터). 예전 백업의 `config.json`에 있는 `network`는 복원할 때 무시합니다.
 >
@@ -2215,6 +2217,7 @@ Content-Disposition: `attachment; filename="swr_backup_YYYYMMdd_HHmmss.zip"`
 > **`devices`와 `registers`는 같은 값이어야 합니다**(2026-12-01). 장비를 복원하면 그 장비의 레지스터도 함께 바뀌기 때문입니다. 다르면 **400** `"devices and registers must be restored together"`이고 아무것도 바꾸지 않습니다. 백업에 레지스터가 없으면(미리보기 `registers.available: false`) `registers` 값은 보지 않습니다. 화면에서는 두 항목을 하나("장비·레지스터")로 묶어 주세요.  
 > 장비가 10대를 넘는 백업으로 장비를 복원하면 **400** `backup has N devices; this device takes at most 10`이고 아무것도 바꾸지 않습니다(2026-12-01, 2026-12-16 20대에서 변경).  
 > 레지스터가 모두 합쳐 500개를 넘는 백업으로 장비를 복원하면 **400** `backup has N registers; this device takes at most 500`이고 아무것도 바꾸지 않습니다(2026-12-16, 장비당 100개 검사를 대체).  
+> HMI를 복원할 때 화면이 10개를 넘으면 **400** `backup has N HMI screens; this device takes at most 10`, 태그가 1,000개를 넘으면 **400** `backup has N HMI tags; this device takes at most 1000`이고 아무것도 바꾸지 않습니다(2026-12-16).  
 > 고른 항목의 파일이 백업에 없거나 읽을 수 없으면 **400**이고 아무것도 바꾸지 않습니다. `restoreId`가 없거나 만료돼도 400입니다.  
 > `config`의 각 부분(system·serial·modbus_server·login_security·trend)은 설정 API와 같은 검사를 거칩니다. `trend`는 2026-12-01 이후 백업에만 있고, 없으면 지금 트렌드 설정을 유지합니다. 통과하지 못한 부분은 지금 값을 유지하고 시스템 로그(warning)에 남깁니다.  
 > 설정 파일 저장에 실패하면 500 `{ "error", "restartRequired" }`입니다(그 앞의 DB 복원은 이미 적용됨).  
