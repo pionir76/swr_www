@@ -1,7 +1,7 @@
 # SmartRoute REST API 명세
 
 > 최종 수정: 2026-12-01 (제품 마무리 1단계·2단계 — 변경 내용은 `api-changelog.md`)  
-> Base URL: `http://<device-ip>:8080`  
+> Base URL: `http://<device-ip>/api/...` (lighttpd 80이 장치 안의 8080으로 전달). 제품 빌드의 8080은 장치 내부 전용이고, 개발 빌드만 `http://<device-ip>:8080`으로 직접 부를 수 있습니다(2026-12-23).  
 > 응답 형식: `application/json` (바이너리 응답 제외)
 
 ---
@@ -776,6 +776,7 @@
 
 > `action`: `"login"` | `"logout"`  
 > `result`: `"success"` | `"invalid_password"` | `"account_disabled"` | `"account_locked"`  
+> `ip`: 접속한 PC 주소(웹 화면은 lighttpd가 붙인 X-Forwarded-For 기준, 2026-12-23). IPv4는 `::ffff:` 없이 씁니다.  
 > 최근 **5,000건**만 보관합니다. 넘으면 오래된 것부터 지웁니다(2026-12-01). 공장 초기화하면 모두 지워집니다.
 
 ---
