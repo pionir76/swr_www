@@ -1487,8 +1487,8 @@
   // 한 번에 한 포트만 바꾼다 — 주소를 잘못 넣어도 다른 포트로 접속해 고칠 수 있게.
   // 접속 중인 포트를 바꾸면 새 주소가 열리는지 확인한 뒤 새 주소의 로그인 화면으로 간다.
   const NET_DEFAULTS = {
-    field:   { ipAddress: '192.168.0.150', prefixLength: 24, gateway: '192.168.0.1', dns: ['8.8.8.8'] },
-    service: { ipAddress: '192.168.1.150', prefixLength: 24, gateway: '', dns: [] },
+    field:   { ipAddress: '192.168.1.150', prefixLength: 24, gateway: '192.168.1.1', dns: ['8.8.8.8'] },
+    service: { ipAddress: '192.168.0.150', prefixLength: 24, gateway: '', dns: [] },
   };
   let _netEditRole = null;
   // 포트의 저장된 설정(configured). 없으면 실제 상태 값 — 케이블이 빠져 실제 주소가 비어 있어도 설정은 보이게
